@@ -12,7 +12,7 @@ run real browser tests.
 | 3 | Plugins, selectors, Locator + actionability, network/routing/HAR, dialogs/downloads/file chooser | Done |
 | 4 | `expect` assertions, `#[agito::test]` harness, samples | MVP done (see gaps) |
 | 5 | Firefox / WebDriver BiDi | Deferred until there is demand ([why](roadmap.md#phase-5-firefox--webdriver-bidi-deferred)) |
-| 6 | Accessibility, performance, coverage, tracing, video | In progress: all but coverage done |
+| 6 | Accessibility, performance, coverage, tracing, video | In progress: all done but coverage in the harness, config and `agito run` |
 | 7 | CLI (`agito`) | Done; `run` settings in `agito.config.json` left |
 | 8 | Recorder, codegen, check-selectors | Not started |
 | 9 | MCP server | Done, but for `generate_pom`, which waits for phase 8 |
@@ -22,6 +22,7 @@ run real browser tests.
 
 | Motus | agito |
 |---|---|
+| `CoverageCollector`, `CoverageAggregator`, `CoverageThresholds`, `Vlq`, `SourceMapParser`, `SourceMapFetcher`, `SourceMapResolver`, `CoverageRemapper`, `CoverageData` | `agito::coverage`: `page.start_coverage` / `stop_coverage`, `Coverage` (`merge`, `retain`, `summary`), `CoverageThresholds`, `to_meet_thresholds` |
 | `MjpegAviWriter`, `VideoRecorder`, `RecordVideoOptions`, `IPage.StartVideoRecordingAsync` / `StopVideoRecordingAsync` | `video` (the AVI writer), `page.start_video` / `stop_video` / `video_path`, `ContextOptions::record_video` |
 | `ITracing` (`Tracing.StartAsync` / `StopAsync`), `TracePackager`, `FailureTracing` | `context.start_tracing` / `stop_tracing` / `discard_tracing`, `TracingOptions`, `failure.trace` |
 | `PerformanceMetricsCollector`, `PerformanceBudget`, `[PerformanceBudget]`, `ToMeetPerformanceBudgetAsync`, `ToHaveLcpBelowAsync` and the other metric assertions | `page.performance_metrics()`, `performance::PerformanceBudget`, `perf_budget(...)`, `to_meet_performance_budget`, `to_have_lcp_below` and the others |
@@ -92,6 +93,23 @@ run real browser tests.
 - Commands pending on a session fail as soon as it detaches (`Target.detachedFromTarget`),
   as in Puppeteer, rather than when the command times out.
 - Profiles left by test binaries are swept on the next launch.
+
+- Coverage is started and stopped on a page (`page.start_coverage` / `stop_coverage`), not
+  collected by a context-wide hook as each page closes. Coverage in the harness and
+  `agito run` comes next.
+- JS block coverage is flattened so the innermost range decides each byte: a branch that never
+  ran is uncovered inside a function that did. Motus added up overlapping ranges, so a line was
+  covered whenever its function ran. Blank lines are not counted, and function coverage (the
+  `js_functions` threshold, which Motus reserved) is measured.
+- Chrome reports only the CSS rules that applied, so agito finds the rest in the stylesheet
+  text. Motus counted only reported rules, so CSS coverage read 100%. Stylesheets are named by
+  URL, not by stylesheet id.
+- Offsets are converted from the browser's UTF-16 to byte offsets into `source`, and source
+  map columns are read as UTF-16.
+- Source maps are found anywhere in a file, not only in its last 2 KB, so a large inline map is
+  found. http(s) maps are fetched by the browser, with the page's cookies, rather than by an
+  HTTP client. Original paths are resolved against the map's URL.
+- A threshold on something not measured fails, as in Motus.
 
 - `page.frame_locator(selector)` / `locator.content_frame()` (Playwright-style) find the iframe
   afresh on every use. Motus only offered frame objects, which go stale when an iframe is

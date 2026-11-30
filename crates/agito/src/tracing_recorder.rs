@@ -20,8 +20,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
-use agito_protocol::cdp::{io, tracing as cdp_tracing};
-use base64::Engine;
+use agito_protocol::cdp::tracing as cdp_tracing;
 use serde_json::{Value, json};
 
 use crate::context::BrowserContext;
@@ -344,33 +343,7 @@ async fn stop_timeline(mut timeline: Timeline) -> Result<Vec<u8>> {
     let Some(handle) = complete.stream else {
         return Ok(b"[]".to_vec());
     };
-    let mut data = Vec::new();
-    let read = async {
-        loop {
-            let chunk = session
-                .send(&io::ReadParams {
-                    handle: handle.clone(),
-                    ..Default::default()
-                })
-                .await?;
-            if chunk.base64_encoded == Some(true) {
-                let bytes = base64::engine::general_purpose::STANDARD
-                    .decode(&chunk.data)
-                    .map_err(|e| Error::other(format!("The timeline was not base64: {e}")))?;
-                data.extend(bytes);
-            } else {
-                data.extend(chunk.data.as_bytes());
-            }
-            if chunk.eof {
-                break;
-            }
-        }
-        Ok::<(), Error>(())
-    };
-    let outcome = read.await;
-    let _ = session.send(&io::CloseParams { handle }).await;
-    outcome?;
-    Ok(data)
+    crate::transport::read_stream(&session, handle).await
 }
 
 /// Writes the zip: the event log, the network log, the screenshots, and the timeline.

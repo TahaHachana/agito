@@ -62,6 +62,7 @@ pub mod accessibility;
 pub mod browser;
 pub mod config;
 pub mod context;
+pub mod coverage;
 pub mod error;
 pub mod expect;
 pub mod files;

@@ -412,6 +412,8 @@ pub(crate) struct PageInner {
     barriers: Mutex<Vec<mpsc::UnboundedSender<oneshot::Sender<()>>>>,
     /// The video being recorded, if any.
     pub(crate) video: Mutex<Option<crate::video::Recording>>,
+    /// The coverage being counted, if any.
+    pub(crate) coverage: Mutex<Option<crate::coverage::Run>>,
 }
 
 impl PageInner {
@@ -554,6 +556,7 @@ impl Page {
             pumps: Mutex::new(Vec::new()),
             barriers: Mutex::new(Vec::new()),
             video: Mutex::new(None),
+            coverage: Mutex::new(None),
         });
         let page = Page { inner };
         page.start_pump(session.clone(), None);
@@ -1807,6 +1810,7 @@ async fn adopt_iframe(page: Page, session_id: String, frame_id: String) {
     let setup = async {
         enable_session(&session).await?;
         page.sync_fetch_on(&session).await?;
+        page.start_coverage_on(session.clone()).await;
         attach_iframes(&session).await?;
         let tree = session
             .send(&cdp_page::GetFrameTreeParams::default())
