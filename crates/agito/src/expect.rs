@@ -869,6 +869,75 @@ impl ResponseAssertions {
     }
 }
 
+/// Assertions on a [`Coverage`](crate::coverage::Coverage). These check once: coverage is
+/// what [`Page::stop_coverage`] returned.
+pub struct CoverageAssertions {
+    coverage: crate::coverage::Coverage,
+}
+
+impl Expect for crate::coverage::Coverage {
+    type Assertions = CoverageAssertions;
+    fn expect(&self) -> CoverageAssertions {
+        CoverageAssertions {
+            coverage: self.clone(),
+        }
+    }
+}
+
+impl CoverageAssertions {
+    /// Every threshold `thresholds` sets is reached. A threshold on something not measured,
+    /// such as CSS when no stylesheet was counted, fails.
+    ///
+    /// ```no_run
+    /// # async fn example(page: agito::Page) -> agito::Result<()> {
+    /// use agito::coverage::CoverageThresholds;
+    /// use agito::expect;
+    ///
+    /// let coverage = page.stop_coverage().await?;
+    /// expect(&coverage).to_meet_thresholds(&CoverageThresholds {
+    ///     js_lines: Some(80.0),
+    ///     ..CoverageThresholds::none()
+    /// })?;
+    /// # Ok(()) }
+    /// ```
+    pub fn to_meet_thresholds(
+        &self,
+        thresholds: &crate::coverage::CoverageThresholds,
+    ) -> Result<()> {
+        if thresholds.is_empty() {
+            return Err(Error::invalid_argument(
+                "to_meet_thresholds needs at least one threshold",
+            ));
+        }
+        let checks = thresholds.checks(&self.coverage.summary());
+        if checks.iter().all(|c| c.passed) {
+            return Ok(());
+        }
+        let expected = checks
+            .iter()
+            .map(|c| format!("{} >= {}%", c.metric, c.threshold))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let actual = checks
+            .iter()
+            .filter(|c| !c.passed)
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("; ");
+        Err(ErrorKind::Assertion(AssertionFailure {
+            message: format!(
+                "Assertion to_meet_thresholds failed. Expected: {expected}. Received: {actual}."
+            ),
+            expected: Some(expected),
+            actual: Some(actual),
+            selector: None,
+            page_url: None,
+            timeout: Duration::ZERO,
+        })
+        .into())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

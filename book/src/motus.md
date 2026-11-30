@@ -47,11 +47,11 @@ The ones most likely to matter:
 
 - **Firefox.** Motus drives it over WebDriver BiDi, but with large gaps of its own (no role
   locators, frames or MCP snapshots), so agito puts it off until there is demand.
-- **Accessibility audits, performance budgets, coverage, tracing and video.**
-- **The recorder, page-object generator and selector checker,** the **MCP server**, and the
-  **visual runner.**
-- Smaller gaps: storage state, exposed bindings, permissions and geolocation, touch input,
-  and role and accessible-name assertions.
+- **Coverage across a test run:** coverage in `agito.config.json` and the harness, and
+  `agito run`'s coverage reports (console, HTML, Cobertura). Coverage itself is ported, as
+  `page.start_coverage` / `stop_coverage`.
+- **The recorder, page-object generator and selector checker,** and the **visual runner.**
+- Smaller gaps: exposed bindings, permissions and geolocation, and touch input.
 
 The [roadmap](https://github.com/TahaHachana/agito/blob/main/docs/roadmap.md) has the order of
 work.

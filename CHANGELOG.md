@@ -10,6 +10,14 @@
   `..Default::default()`, as the docs do, is unaffected.
 
 ### Added
+- Coverage: `page.start_coverage(options)` and `stop_coverage()` count which JavaScript ran,
+  by block with execution counts, functions and lines, and which CSS rules applied, including
+  rules that never applied, which the browser leaves out of its usage report. Coverage is
+  carried through source maps (`data:` URLs, fetched over http(s) by the browser, or read from
+  disk for `file:` pages) to the original files, line by line. It covers out-of-process
+  iframes and spans navigations. `Coverage::merge` adds runs up, `retain` filters by URL, and
+  `CoverageThresholds` with `expect(&coverage).to_meet_thresholds(...)` sets the least share
+  of JS lines, JS functions, CSS rules and original lines.
 - Video: `page.start_video(path)` and `stop_video()` record a page as MJPEG in AVI, from the
   browser's screencast, playing in real time: still moments repeat the frame before rather
   than vanish. `ContextOptions::record_video` records every page of a context, finished when
