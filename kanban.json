@@ -1,0 +1,390 @@
+{
+  "version": 18,
+  "metadata": {
+    "instance_id": "4ef3655e-5bbe-468d-ba06-1939f880596c",
+    "saved_at": "2026-12-03T07:04:09.840595583Z",
+    "writer_version": "0.13.1",
+    "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
+  },
+  "data": {
+    "archived_boards": [],
+    "archived_cards": [],
+    "boards": [
+      {
+        "active_sprint_id": null,
+        "card_prefix": null,
+        "created_at": "2026-12-03T07:01:07.715804020Z",
+        "description": null,
+        "id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "name": "agito",
+        "next_sprint_number": 1,
+        "position": 0,
+        "sprint_duration_days": null,
+        "sprint_name_used_count": 0,
+        "sprint_names": [],
+        "sprint_prefix": null,
+        "task_list_view": "Flat",
+        "task_sort_field": "Default",
+        "task_sort_order": "Ascending",
+        "updated_at": "2026-12-03T07:01:07.715804020Z"
+      }
+    ],
+    "cards": [
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 1,
+        "column_id": "d51fe594-a967-4525-8430-cfecb05b42b1",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.578255308Z",
+        "description": "Last open item in phase 6 (increment A merged in #26).\n\n- Collect coverage across a test run in the harness, configured in `agito.config.json`.\n- `agito run --coverage` with console, HTML and Cobertura reports.\n- Thresholds fail the run.\n\nAlso clears phase 7's Cobertura / coverage-mode leftover. See docs/roadmap.md, \"Order of work\" step 5.",
+        "due_date": null,
+        "id": "cba82d75-364e-4242-93ae-4f4199e92645",
+        "labels": [
+          "phase-6"
+        ],
+        "points": null,
+        "position": 0,
+        "prefix": "task",
+        "priority": "High",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Coverage increment B: harness, config and `agito run --coverage`",
+        "updated_at": "2026-12-03T07:04:07.578255308Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 4,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.614838792Z",
+        "description": "Not started.\n\n- Port action capture (injected script, binding channel, input state machine), selector inference and page analysis from Motus.\n- `agito record` emits an `#[agito::test]` function.\n- `agito codegen` emits a page-object struct with `Locator` accessors and form helpers.\n- Both write a selector manifest with DOM fingerprints.\n- `check-selectors` finds selector literals with `syn`, checks them against live pages, and fixes them by span-based rewrites.",
+        "due_date": null,
+        "id": "fb46e663-3dfa-435b-a81f-071eba74a2ab",
+        "labels": [
+          "phase-8"
+        ],
+        "points": null,
+        "position": 0,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Phase 8: recorder, codegen and check-selectors",
+        "updated_at": "2026-12-03T07:04:07.614838792Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 2,
+        "column_id": "d51fe594-a967-4525-8430-cfecb05b42b1",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.592848572Z",
+        "description": "Phase 7's remaining leftover: let `agito run` read its settings (filters, workers, retries, reports, etc.) from `agito.config.json`. Small; fits alongside coverage increment B.",
+        "due_date": null,
+        "id": "1b822cb6-8d5d-4fde-bfa6-adb9909fdbc7",
+        "labels": [
+          "phase-7"
+        ],
+        "points": null,
+        "position": 1,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "`agito run` settings in agito.config.json",
+        "updated_at": "2026-12-03T07:04:07.592848572Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 5,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.625270516Z",
+        "description": "The one MCP tool still missing. Blocked on phase 8's code generation.",
+        "due_date": null,
+        "id": "16832c18-0177-4926-9f41-5ed552885ce5",
+        "labels": [
+          "phase-9"
+        ],
+        "points": null,
+        "position": 1,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "MCP `generate_pom` tool",
+        "updated_at": "2026-12-03T07:04:07.625270516Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 3,
+        "column_id": "d51fe594-a967-4525-8430-cfecb05b42b1",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.604095993Z",
+        "description": "Still on 0.3.0. CHANGELOG's Unreleased section has storage state, accessibility audits, the MCP server, performance, tracing, video and coverage collection, plus breaking changes. Natural cut after phase 6 is finished. Not in the roadmap; suggested.\n\nRelease via scripts/publish.sh.",
+        "due_date": null,
+        "id": "03332ad4-df2e-4d1d-bb11-d63a11572cf5",
+        "labels": [
+          "release"
+        ],
+        "points": null,
+        "position": 2,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Release 0.4.0",
+        "updated_at": "2026-12-03T07:04:07.604095993Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 6,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.637202719Z",
+        "description": "An axum server with WebSocket and embedded static assets, replacing Motus's Blazor UI. Views: test explorer, live browser view, timeline and step debugger, console and coverage panels, visual regression (pixel diff), trace viewer, JUnit viewer, interactive selector repair.",
+        "due_date": null,
+        "id": "32785f4a-6d27-413d-a93d-787e4f110aa2",
+        "labels": [
+          "phase-10"
+        ],
+        "points": null,
+        "position": 2,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Phase 10: visual runner",
+        "updated_at": "2026-12-03T07:04:07.637202719Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 7,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.646518454Z",
+        "description": "Deferred until someone needs it. Plan: port BiDiTransport/BiDiSession, the CDP-to-BiDi translation registry and event map, script-value and key conversions, FirefoxArgs, the profile manager, the stderr endpoint reader, and the Firefox-tagged integration tests. Features without a BiDi equivalent report NotSupported. See docs/roadmap.md.",
+        "due_date": null,
+        "id": "56bf989d-3903-4be4-b7a8-bba523974f15",
+        "labels": [
+          "phase-5"
+        ],
+        "points": null,
+        "position": 3,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Phase 5: Firefox over WebDriver BiDi (deferred)",
+        "updated_at": "2026-12-03T07:04:07.646518454Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 8,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.656364508Z",
+        "description": "Remaining phase 1-4 gap. Storage state is already done.",
+        "due_date": null,
+        "id": "de72dda4-ec7e-4224-8a67-76d4a18f9501",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 4,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Context state: exposed bindings, permissions, geolocation, HTTP credentials",
+        "updated_at": "2026-12-03T07:04:07.656364508Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 9,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.665930227Z",
+        "description": "Remaining phase 1-4 gap.",
+        "due_date": null,
+        "id": "cb2ce16b-ae97-4b80-82a0-bf509ec529ec",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 5,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Input: touch, natural mouse motion, cursor overlay",
+        "updated_at": "2026-12-03T07:04:07.665930227Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 10,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.676438497Z",
+        "description": "Remaining phase 1-4 gap.",
+        "due_date": null,
+        "id": "ae654fc3-e95e-455a-89e6-7c74a5a1bb39",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 6,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Browser management: pool, heartbeat for frozen browsers, signal handlers",
+        "updated_at": "2026-12-03T07:04:07.676438497Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 11,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.685785847Z",
+        "description": "Remaining phase 1-4 harness option. `perf_budget(...)` and failure tracing are done.",
+        "due_date": null,
+        "id": "69b48207-4d29-4071-95fa-bae6ecdde82f",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 7,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Harness option `launch = fn`",
+        "updated_at": "2026-12-03T07:04:07.685785847Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 12,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.695534864Z",
+        "description": "Remaining phase 1-4 gap.",
+        "due_date": null,
+        "id": "35bcc54a-0fbb-4fd1-a19f-0468cec688cd",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 8,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Windows: kill the shared test browser at process exit",
+        "updated_at": "2026-12-03T07:04:07.695534864Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 13,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.704517186Z",
+        "description": "Parked unless CI shows it. Crashes about once in 50-100 runs of the `browser` test binary; the harness relaunches and re-runs affected tests (~10s per crash). Trigger unknown.",
+        "due_date": null,
+        "id": "f9155cb6-5d88-47a7-bd56-25f124f05c9d",
+        "labels": [
+          "parked"
+        ],
+        "points": null,
+        "position": 9,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Chrome for Testing 158 intermittent SIGTRAP crash",
+        "updated_at": "2026-12-03T07:04:07.704517186Z"
+      }
+    ],
+    "columns": [
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "created_at": "2026-12-03T07:03:42.540190046Z",
+        "default_status": "Todo",
+        "id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "name": "Backlog",
+        "position": 0,
+        "updated_at": "2026-12-03T07:03:42.540190046Z",
+        "wip_limit": null
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "created_at": "2026-12-03T07:03:42.553161505Z",
+        "default_status": "Todo",
+        "id": "d51fe594-a967-4525-8430-cfecb05b42b1",
+        "name": "To Do",
+        "position": 1,
+        "updated_at": "2026-12-03T07:03:42.553161505Z",
+        "wip_limit": null
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "created_at": "2026-12-03T07:03:42.564476440Z",
+        "default_status": "InProgress",
+        "id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
+        "name": "In Progress",
+        "position": 2,
+        "updated_at": "2026-12-03T07:03:42.564476440Z",
+        "wip_limit": null
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "created_at": "2026-12-03T07:03:42.574681649Z",
+        "default_status": "Done",
+        "id": "4b98d97a-1607-4aea-b64c-8657dcb4ffda",
+        "name": "Done",
+        "position": 3,
+        "updated_at": "2026-12-03T07:03:42.574681649Z",
+        "wip_limit": null
+      }
+    ],
+    "graph": {
+      "blocks": {
+        "edges": []
+      },
+      "relates": {
+        "edges": []
+      },
+      "spawns": {
+        "edges": [
+          {
+            "archived_at": null,
+            "created_at": "2026-12-03T07:04:09.840489705Z",
+            "source": "fb46e663-3dfa-435b-a81f-071eba74a2ab",
+            "target": "16832c18-0177-4926-9f41-5ed552885ce5"
+          }
+        ]
+      }
+    },
+    "labels": [],
+    "prefixes": [
+      {
+        "card_counter": 13,
+        "name": "task",
+        "sprint_counter": 0
+      }
+    ],
+    "sprints": []
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "kanban": {
+      "type": "stdio",
+      "command": "kanban-mcp",
+      "args": [
+        "./kanban.json"
+      ],
+      "env": {}
+    }
+  }
+}
