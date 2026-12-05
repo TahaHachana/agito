@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "4ef3655e-5bbe-468d-ba06-1939f880596c",
-    "saved_at": "2026-12-03T07:04:09.840595583Z",
+    "instance_id": "934dda93-1fa4-4a04-9b51-1ab8f2663338",
+    "saved_at": "2026-12-05T05:34:54.854171474Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -33,7 +33,7 @@
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
         "card_number": 1,
-        "column_id": "d51fe594-a967-4525-8430-cfecb05b42b1",
+        "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
         "completed_at": null,
         "created_at": "2026-12-03T07:04:07.578255308Z",
         "description": "Last open item in phase 6 (increment A merged in #26).\n\n- Collect coverage across a test run in the harness, configured in `agito.config.json`.\n- `agito run --coverage` with console, HTML and Cobertura reports.\n- Thresholds fail the run.\n\nAlso clears phase 7's Cobertura / coverage-mode leftover. See docs/roadmap.md, \"Order of work\" step 5.",
@@ -48,9 +48,9 @@
         "priority": "High",
         "sprint_id": null,
         "sprint_logs": [],
-        "status": "Todo",
+        "status": "InProgress",
         "title": "Coverage increment B: harness, config and `agito run --coverage`",
-        "updated_at": "2026-12-03T07:04:07.578255308Z"
+        "updated_at": "2026-12-05T05:34:54.853935070Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",

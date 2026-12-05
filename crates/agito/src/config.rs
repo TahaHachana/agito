@@ -26,6 +26,8 @@ pub struct Config {
     pub accessibility: AccessibilityConfig,
     /// `performance`: the default performance budget.
     pub performance: PerformanceConfig,
+    /// `coverage`: code coverage across the `#[agito::test]`s of a run.
+    pub coverage: CoverageConfig,
 }
 
 /// The `launch` section.
@@ -128,6 +130,32 @@ pub struct AccessibilityConfig {
     pub include_warnings: Option<bool>,
     /// Rule ids not to run.
     pub skip_rules: Option<Vec<String>>,
+}
+
+/// The `coverage` section: code coverage counted in every `#[agito::test]` and added up by
+/// `agito run`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CoverageConfig {
+    /// Count coverage in every `#[agito::test]`.
+    pub enabled: Option<bool>,
+    /// Count JavaScript. Default: true.
+    pub js: Option<bool>,
+    /// Count CSS rules. Default: true.
+    pub css: Option<bool>,
+    /// Keep scripts and stylesheets without a URL.
+    pub include_anonymous: Option<bool>,
+    /// URL patterns to keep, with `*` matching anything; everything when empty.
+    pub include: Option<Vec<String>>,
+    /// URL patterns to leave out, with `*` matching anything.
+    pub exclude: Option<Vec<String>>,
+    /// The least shares the run's total must reach, or `agito run` fails.
+    pub thresholds: Option<crate::coverage::CoverageThresholds>,
+    /// The reports `agito run` writes: `html:<dir>`, `cobertura:<path>` or `json:<path>`.
+    pub reporters: Option<Vec<String>>,
+    /// Where each test's coverage is written as JSON under plain `cargo test`. Default:
+    /// `target/agito-coverage`.
+    pub dir: Option<String>,
 }
 
 /// The `failure` section.
@@ -256,6 +284,12 @@ fn apply_env(c: &mut Config, env: &dyn Fn(&str) -> Option<String>) {
     if let Some(v) = non_empty(env("AGITO_FAILURES_TRACE_PATH")) {
         c.failure.trace_path = Some(v);
     }
+    if let Some(v) = parse_bool(env("AGITO_COVERAGE")) {
+        c.coverage.enabled = Some(v);
+    }
+    if let Some(v) = non_empty(env(crate::coverage::DIR_ENV)) {
+        c.coverage.dir = Some(v);
+    }
     if let Some(v) = non_empty(env("AGITO_ACCESSIBILITY_MODE")) {
         c.accessibility.mode = Some(v);
     }
@@ -303,6 +337,25 @@ mod tests {
         assert_eq!(c.assertions.timeout, Some(2000));
         assert_eq!(c.context.viewport.unwrap().width, Some(800));
         assert_eq!(c.context.base_url.as_deref(), Some("http://x"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn coverage_section() {
+        let root = std::env::temp_dir().join(format!("agito-config-cov-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join(FILE_NAME),
+            r#"{ "coverage": { "css": false, "exclude": ["*/vendor/*"],
+                 "thresholds": { "jsLines": 80 }, "reporters": ["html:cov"] } }"#,
+        )
+        .unwrap();
+        let c = load(&root, &env(&[("AGITO_COVERAGE", "1")]));
+        assert_eq!(c.coverage.enabled, Some(true));
+        assert_eq!(c.coverage.css, Some(false));
+        assert_eq!(c.coverage.exclude.unwrap(), ["*/vendor/*"]);
+        assert_eq!(c.coverage.thresholds.unwrap().js_lines, Some(80.0));
+        assert_eq!(c.coverage.reporters.unwrap(), ["html:cov"]);
         std::fs::remove_dir_all(root).unwrap();
     }
 

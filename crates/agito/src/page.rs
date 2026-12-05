@@ -1149,6 +1149,8 @@ impl Page {
         }
         // While the page still paints, so the video has its last frames.
         self.finish_video().await;
+        // While the page can still be asked, so its coverage is added to the context's.
+        self.collect_automatic_coverage().await;
         let browser = self.inner.context.browser().clone();
         let result = browser
             .browser_session()

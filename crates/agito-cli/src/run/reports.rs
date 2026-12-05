@@ -69,7 +69,7 @@ impl Reporter {
     }
 }
 
-fn write_file(path: &Path, text: &str) -> Result<()> {
+pub(super) fn write_file(path: &Path, text: &str) -> Result<()> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir)
             .with_context(|| format!("could not create {}", dir.display()))?;
@@ -79,14 +79,14 @@ fn write_file(path: &Path, text: &str) -> Result<()> {
 
 /// Escaped for an attribute value. Parsers turn a raw newline or tab in an attribute into a
 /// space, so they are written as character references, which survive.
-fn xml_attr(text: &str) -> String {
+pub(super) fn xml_attr(text: &str) -> String {
     xml(text)
         .replace('\n', "&#10;")
         .replace('\r', "&#13;")
         .replace('\t', "&#9;")
 }
 
-fn xml(text: &str) -> String {
+pub(super) fn xml(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         match c {

@@ -5,6 +5,7 @@
 //! tests. cargo-nextest works the same way.
 
 mod console;
+mod coverage;
 mod discover;
 mod execute;
 pub mod merge;
@@ -20,6 +21,7 @@ use anyhow::{Result, bail};
 use clap::Args;
 
 use console::{Console, Summary};
+use coverage::CoverageReporter;
 use discover::TestCase;
 use execute::{Outcome, Settings, Status};
 use reports::Reporter;
@@ -30,7 +32,8 @@ use select::{Filters, Shard};
   agito run
   agito run -p my-app --features e2e -- checkout
   agito run --shard 2/4 --reporter junit:results/shard-2.xml
-  agito run --retries 2 --fail-on-flaky --flaky-history target/flaky.json")]
+  agito run --retries 2 --fail-on-flaky --flaky-history target/flaky.json
+  agito run --coverage-report html:target/coverage --coverage-report cobertura:coverage.xml")]
 pub struct RunArgs {
     /// Run one shard of the suite, such as 2/4. Shards are disjoint, and together they run
     /// everything.
@@ -66,6 +69,16 @@ pub struct RunArgs {
     /// fails the tests that leave them. Overrides the accessibility mode in agito.config.json.
     #[arg(long, value_name = "MODE", value_parser = ["off", "warn", "enforce"])]
     a11y: Option<String>,
+
+    /// Count code coverage in every #[agito::test] and report the run's total. Thresholds in
+    /// agito.config.json fail the run.
+    #[arg(long)]
+    coverage: bool,
+
+    /// A coverage report to write, which turns coverage on: html:<dir>, cobertura:<path> or
+    /// json:<path>. Repeat for several. Replaces the coverage reporters in agito.config.json.
+    #[arg(long = "coverage-report", value_name = "SPEC")]
+    coverage_reports: Vec<CoverageReporter>,
 
     /// Arguments for `cargo test --no-run`, such as -p, --features or --release.
     #[arg(allow_hyphen_values = true, value_name = "CARGO_ARGS")]
@@ -134,12 +147,32 @@ pub fn run(args: RunArgs) -> Result<bool> {
         .len();
     console.start(to_run.len(), binary_count, args.shard);
 
+    let coverage_config = &agito::config::get().coverage;
+    let coverage_on =
+        args.coverage || !args.coverage_reports.is_empty() || coverage_config.enabled == Some(true);
+    let coverage_reports = if args.coverage_reports.is_empty() {
+        coverage_config
+            .reporters
+            .iter()
+            .flatten()
+            .map(|spec| {
+                spec.parse::<CoverageReporter>()
+                    .map_err(|e| anyhow::anyhow!("agito.config.json, coverage.reporters: {e}"))
+            })
+            .collect::<Result<Vec<_>>>()?
+    } else {
+        args.coverage_reports.clone()
+    };
+
     let results_root = std::env::temp_dir().join(format!("agito-run-{}", std::process::id()));
+    let coverage_dir = results_root.join("coverage");
+    let _ = std::fs::remove_dir_all(&coverage_dir);
     let settings = Settings {
         test_threads,
         include_ignored: filters.include_ignored || filters.ignored_only,
         results_root: results_root.clone(),
         accessibility: args.a11y.clone(),
+        coverage_dir: coverage_on.then(|| coverage_dir.clone()),
     };
     let mark = |outcome: &mut Outcome| {
         if outcome.quarantine.is_none() && quarantine_list.contains(&outcome.full_name) {
@@ -198,6 +231,11 @@ pub fn run(args: RunArgs) -> Result<bool> {
             }
         }
     }
+    let total_coverage = if coverage_on {
+        Some(coverage::read_all(&coverage_dir))
+    } else {
+        None
+    };
     let _ = std::fs::remove_dir_all(&results_root);
 
     let mut all: Vec<Outcome> = outcomes.into_values().collect();
@@ -219,6 +257,22 @@ pub fn run(args: RunArgs) -> Result<bool> {
         reports::update_history(path, &all, SystemTime::now())?;
     }
 
+    let mut coverage_fails = false;
+    if let Some(total) = total_coverage {
+        let total = total?;
+        let thresholds = coverage_config.thresholds.clone().unwrap_or_default();
+        let checks = thresholds.checks(&total.summary());
+        print!("{}", coverage::console(&total, &checks, console.color()));
+        for reporter in &coverage_reports {
+            reporter.write(&total)?;
+        }
+        let below = checks.iter().filter(|c| !c.passed).count();
+        if below > 0 {
+            eprintln!("error: coverage is below {below} threshold(s)");
+            coverage_fails = true;
+        }
+    }
+
     let flaky_fails = args.fail_on_flaky && summary.flaky > 0;
     if flaky_fails {
         eprintln!(
@@ -226,7 +280,7 @@ pub fn run(args: RunArgs) -> Result<bool> {
             summary.flaky
         );
     }
-    Ok(summary.failed == 0 && !flaky_fails)
+    Ok(summary.failed == 0 && !flaky_fails && !coverage_fails)
 }
 
 #[cfg(test)]

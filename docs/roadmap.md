@@ -118,7 +118,7 @@ planned. That way the attribute can be used as `#[agito::test]`.
 | 3 | Plugins, selectors, locators, network/routing/HAR, dialogs, popups, uploads, downloads | Done |
 | 4 | `expect`, `#[agito::test]`, samples | Done; smaller gaps remain |
 | 5 | Firefox over WebDriver BiDi | Deferred until there is demand |
-| 6 | Accessibility, performance, coverage, tracing, video | In progress: all done but coverage in the harness, config and `agito run` |
+| 6 | Accessibility, performance, coverage, tracing, video | Done |
 | 7 | CLI | Done; `run` settings in `agito.config.json` left |
 | 8 | Recorder, codegen, check-selectors | Not started |
 | 9 | MCP server | Done, but for `generate_pom`, which waits for phase 8 |
@@ -157,12 +157,12 @@ phase number:
    - D, done: streamable HTTP with a bearer token, client roots for `upload_files`, and
      `--connect` / `browser_attach` on `Browser::default_context`. The output directory
      came with the recording group, in phase 6's increment C.
-5. **The rest of phase 6:** performance, tracing and video are done. Coverage comes in two
+5. **The rest of phase 6:** done. Performance, tracing and video, then coverage in two
    increments:
    - A, done: collection (`page.start_coverage` / `stop_coverage`), merging, source-map
      remapping and thresholds (`to_meet_thresholds`).
-   - B: coverage in the harness and `agito.config.json`, `agito run --coverage` with its
-     console, HTML and Cobertura reports, and thresholds failing the run.
+   - B, done: coverage in the harness and `agito.config.json`, `agito run --coverage` with
+     its console, HTML and Cobertura reports, and thresholds failing the run.
 
    Then phases 8 and 10.
 6. **Phase 5, Firefox,** when someone needs it.
@@ -221,15 +221,20 @@ The plan, when it comes:
 - **Performance:** done. `page.performance_metrics()` reads buffered entries on demand, so
   no collector needs installing; budgets from code, the test attribute or the config; and the
   LCP/FCP/TTFB/CLS/INP assertions.
-- **Coverage:** collection done.
+- **Coverage:** done.
   - `page.start_coverage` / `stop_coverage` count JS by block (V8's precise coverage, with
     execution counts, functions and lines) and CSS by rule. Out-of-process iframes are
     counted, and counting spans navigations.
   - Source maps are read from `data:` URLs, fetched by the browser over http(s), or read
     from disk, and coverage is carried through them to the original files, line by line.
   - `Coverage::merge`, `retain`, `CoverageThresholds` and `to_meet_thresholds`.
-  - Left: the harness and config (coverage across a test run), and `agito run`'s
-    coverage mode and reports (console, HTML, Cobertura).
+  - Across a test run: `ContextOptions::coverage` counts every page of a context, which
+    the harness turns on from the `coverage` section of `agito.config.json`, writing each
+    test's coverage, filtered by URL patterns, for `agito run --coverage` to add up. The
+    runner prints each file and the totals, writes HTML, Cobertura and JSON reports, and
+    fails the run on a missed threshold.
+  - Left for later: merging the coverage of a sharded run (each shard can write
+    `json:<path>` today), and workers.
 - **Tracing:** done, as a per-context test timeline rather than Motus's Chrome performance
   trace, which Chrome allows once per browser at a time: `trace.json` is agito's event log,
   with `har.json` and screenshots, and the Chrome timeline is the opt-in `chrome-trace.json`.
@@ -262,9 +267,9 @@ The plan, when it comes:
     is pinned on the test that caused it.
   - Done: filters, `--shard`, `--workers`, `--retries` (a pass on a retry is flaky),
     `--quarantine <file>` and `#[agito::test(quarantine = "reason")]`, `--fail-on-flaky`,
-    `--flaky-history`, and console, JUnit and HTML reports.
-  - Left: Cobertura and the coverage mode (phase 6's coverage increment B), and
-    `run` settings in `agito.config.json`.
+    `--flaky-history`, console, JUnit and HTML reports, and `--coverage` with its
+    console, HTML, Cobertura and JSON reports.
+  - Left: `run` settings in `agito.config.json`.
 - **`shard merge`:** done. It merges the shards' JUnit reports by test, checks with
   `--expect N` that shards 1 to N are each there once, and writes JUnit or HTML. The JUnit
   report keeps what a merge reads back as properties (shard, quarantine, attempts), and an

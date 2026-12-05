@@ -121,6 +121,61 @@ test themselves, and in the HTML report's details.
 Accessibility: 1 violation(s) in 1 test
 ```
 
+## Coverage
+
+`--coverage` counts [code coverage](../writing/coverage.md) in every `#[agito::test]` and
+reports what the whole run covered: each script, stylesheet and original file a source map
+points to, the totals, and the thresholds from `agito.config.json`. A run that misses a
+threshold fails, even when every test passed.
+
+```sh
+agito run --coverage
+agito run --coverage-report html:target/coverage --coverage-report cobertura:coverage.xml
+```
+
+```text
+Coverage
+  Kind               Lines        Fns/Rules  File
+  js           41/52  78.8%      9/12  75.0%  http://localhost:3000/app.js
+  css          30/30 100.0%     14/31  45.2%  http://localhost:3000/site.css
+
+  JS lines        41/52 (78.8%)
+  JS functions    9/12 (75.0%)
+  CSS rules       14/31 (45.2%)
+  Thresholds:
+    js.lines >= 80%: 41/52 (78.8%) (below)
+error: coverage is below 1 threshold(s)
+```
+
+`--coverage-report` writes a report, and turns coverage on by itself:
+
+| Spec | Report |
+|---|---|
+| `html:DIR` | `DIR/index.html` with every file and the totals, and a page per file with its source, each line marked covered or not |
+| `cobertura:PATH` | Cobertura XML, which GitHub Actions, GitLab and Azure DevOps read: a package per origin (`localhost:3000`), a class per file, a script's functions as methods |
+| `json:PATH` | The run's `Coverage`, as serde writes it |
+
+The `coverage` section of `agito.config.json` sets what is counted, which files are kept, the
+thresholds and the default reports; `"enabled": true` turns coverage on without the flag:
+
+```json
+{
+  "coverage": {
+    "enabled": true,
+    "css": false,
+    "include": ["http://localhost:3000/*"],
+    "exclude": ["*/vendor/*"],
+    "thresholds": { "jsLines": 80, "jsFunctions": 70 },
+    "reporters": ["html:target/coverage", "cobertura:target/coverage.xml"]
+  }
+}
+```
+
+Each test counts its own pages, from when they open until they close, and the runner adds the
+tests up. A test retried by `--retries` counts only once, from its last run. See
+[Coverage across a test run](../writing/coverage.md#across-a-test-run) for what each test
+counts.
+
 ## When a test binary crashes
 
 If a binary dies part-way, from a segfault or an `abort()`, the tests it had not reported are

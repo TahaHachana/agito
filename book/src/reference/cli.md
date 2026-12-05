@@ -45,12 +45,15 @@ agito run [OPTIONS] [CARGO_ARGS]... [-- TEST_ARGS...]
 | `--quarantine FILE` | A file of full test names, one per line, whose failures do not fail the run |
 | `--flaky-history FILE` | Add this run's results to a JSON history of each test's runs, failures and flaky passes |
 | `--a11y off\|warn\|enforce` | Audit every page tests visit for accessibility: report violations, or also fail the tests that leave them. Overrides the configuration. |
+| `--coverage` | Count code coverage in every `#[agito::test]`, print the run's total, and fail the run when it misses a threshold in the configuration |
+| `--coverage-report SPEC` | Write a coverage report, turning coverage on: `html:DIR`, `cobertura:PATH` or `json:PATH`. Repeatable. Replaces the configuration's `coverage.reporters`. |
 
 `CARGO_ARGS` go to `cargo test --no-run`: `-p`, `--workspace`, `--features`, `--release`,
 `--manifest-path` and so on. `TEST_ARGS`, after `--`, select tests: name patterns,
 `--exact`, `--skip PATTERN`, `--ignored` and `--include-ignored`.
 
-It exits with status 0 when every test that is not quarantined passed.
+It exits with status 0 when every test that is not quarantined passed, and coverage, when
+counted, met its thresholds.
 
 ## agito shard merge
 
