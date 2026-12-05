@@ -5,11 +5,22 @@
 ### Breaking changes
 - `plugin::ActionResult` has a new field, `target`: the locator the action acted on.
 - `harness::TestOptions` has a new field, `perf_budget`.
-- `ContextOptions` has new fields, `storage_state`, `accessibility` and `record_video`, and `LaunchOptions`
+- `ContextOptions` has new fields, `storage_state`, `accessibility`, `record_video` and
+  `coverage`, and `LaunchOptions`
   and `ConnectOptions` have a new field, `protocol_log`. Code that builds them with
   `..Default::default()`, as the docs do, is unaffected.
 
 ### Added
+- Coverage across a test run: `agito run --coverage` counts code coverage in every
+  `#[agito::test]`, adds the tests up, prints each file and the totals, and fails the run when
+  a threshold from the `coverage` section of `agito.config.json` is missed.
+  `--coverage-report` writes HTML (an index and a page per file with its lines marked),
+  Cobertura XML and JSON. The configuration also sets what is counted, `include` and
+  `exclude` URL patterns, and the default reports, and `"enabled": true` (or
+  `AGITO_COVERAGE=1`) turns it on for the harness under plain `cargo test` too.
+  `ContextOptions::coverage` counts every page of a context, added up by
+  `context.coverage()`; a test's own `start_coverage` takes over and hands counting back.
+  `Coverage::retain_matching` filters by pattern.
 - Coverage: `page.start_coverage(options)` and `stop_coverage()` count which JavaScript ran,
   by block with execution counts, functions and lines, and which CSS rules applied, including
   rules that never applied, which the browser leaves out of its usage report. Coverage is

@@ -4,7 +4,7 @@
 mod common;
 
 use agito::coverage::{Coverage, CoverageOptions, CoverageThresholds, LineHits, ScriptCoverage};
-use agito::{ErrorKind, Page, expect};
+use agito::{Browser, ContextOptions, ErrorKind, Page, expect};
 use base64::Engine;
 use common::serve;
 
@@ -431,5 +431,99 @@ async fn coverage_starts_once_and_stops_once(page: Page) -> agito::Result<()> {
         .await
         .unwrap_err();
     assert!(err.to_string().contains("at least one"), "{err}");
+    Ok(())
+}
+
+fn counting() -> ContextOptions {
+    ContextOptions {
+        coverage: Some(CoverageOptions::default()),
+        ..Default::default()
+    }
+}
+
+#[agito::test]
+async fn a_context_counts_every_page_and_adds_them_up(browser: Browser) -> agito::Result<()> {
+    let base = serve(&[("/", 200, APP_HTML), ("/app.js", 200, APP_JS)]).await;
+    let context = browser.new_context(counting()).await?;
+    let first = context.new_page().await?;
+    first.goto(&format!("{base}/?q")).await?;
+    expect(&first).to_have_title("hi agito").await?;
+    // The context's counting is its own: the page is free for `start_coverage`.
+    assert!(!first.is_counting_coverage());
+    first.close().await?;
+    assert_eq!(
+        hits(&script(&context.coverage(), "/app.js").lines, 3),
+        Some(1),
+        "a closed page is added at once"
+    );
+
+    let second = context.new_page().await?;
+    second.goto(&base).await?;
+    expect(&second).to_have_title("nobody").await?;
+    context.close().await?;
+
+    let total = context.coverage();
+    let app = script(&total, "/app.js");
+    assert_eq!(
+        hits(&app.lines, 3),
+        Some(1),
+        "the branch ran on the first page"
+    );
+    assert_eq!(
+        hits(&app.lines, 5),
+        Some(1),
+        "the fallthrough on the second"
+    );
+    assert_eq!(hits(&app.lines, 10), Some(2));
+    let greet = app.functions.iter().find(|f| f.name == "greet").unwrap();
+    assert_eq!(greet.count, 2);
+
+    let plain = browser.new_context(ContextOptions::default()).await?;
+    plain.new_page().await?.goto(&base).await?;
+    plain.close().await?;
+    assert!(plain.coverage().is_empty(), "off unless asked for");
+    Ok(())
+}
+
+#[agito::test]
+async fn start_coverage_takes_over_from_the_context_and_hands_back(
+    browser: Browser,
+) -> agito::Result<()> {
+    let base = serve(&[("/", 200, APP_HTML), ("/app.js", 200, APP_JS)]).await;
+    let context = browser.new_context(counting()).await?;
+    let page = context.new_page().await?;
+    page.goto(&base).await?;
+
+    page.start_coverage(CoverageOptions::default()).await?;
+    assert!(page.is_counting_coverage());
+    page.goto(&format!("{base}/?q")).await?;
+    expect(&page).to_have_title("hi agito").await?;
+    let mine = page.stop_coverage().await?;
+    assert!(!page.is_counting_coverage());
+    let app = script(&mine, "/app.js");
+    assert_eq!(hits(&app.lines, 3), Some(1));
+    assert_eq!(
+        hits(&app.lines, 5),
+        Some(0),
+        "the first visit was the context's"
+    );
+    let error = page.stop_coverage().await.unwrap_err();
+    assert!(
+        matches!(error.kind(), ErrorKind::InvalidArgument(_)),
+        "{error}"
+    );
+
+    // Counting is back with the context.
+    page.goto(&base).await?;
+    expect(&page).to_have_title("nobody").await?;
+    context.close().await?;
+    let total = context.coverage();
+    let app = script(&total, "/app.js");
+    assert_eq!(
+        hits(&app.lines, 3),
+        Some(1),
+        "the caller's run is in the total"
+    );
+    assert_eq!(hits(&app.lines, 5), Some(2), "before and after it too");
     Ok(())
 }

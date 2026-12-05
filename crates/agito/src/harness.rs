@@ -227,6 +227,9 @@ where
         trace: artifacts.trace,
         accessibility: artifacts.accessibility,
     });
+    if let Some(coverage) = artifacts.coverage {
+        write_coverage(name, &coverage);
+    }
 
     let Some(message) = message else {
         return;
@@ -250,6 +253,8 @@ struct Artifacts {
     trace: Option<std::path::PathBuf>,
     /// What automatic accessibility audits found.
     accessibility: Vec<crate::accessibility::Violation>,
+    /// The code coverage counted, when the configuration enables it.
+    coverage: Option<crate::coverage::Coverage>,
 }
 
 /// One attempt: fixtures, body, teardown, and what it left behind.
@@ -319,6 +324,12 @@ where
         }
     };
     let _ = fixtures.context.close().await;
+    let coverage = fixtures
+        .context
+        .options()
+        .coverage
+        .is_some()
+        .then(|| fixtures.context.coverage());
     // A browser that went away under the test makes any failure meaningless, however the test
     // reported it: an assertion on an error it expected (`unwrap_err()` on a click that should
     // time out) sees the disconnect instead, and panics. Such a failure is retried like any
@@ -354,6 +365,7 @@ where
             screenshot,
             trace,
             accessibility,
+            coverage,
         },
     )
 }
@@ -378,7 +390,11 @@ enum Attempt {
 
 async fn setup(options: &TestOptions) -> Result<Fixtures> {
     let browser = shared_browser().await?;
-    let context = browser.new_context((options.context)()).await?;
+    let mut context_options = (options.context)();
+    if context_options.coverage.is_none() {
+        context_options.coverage = configured_coverage();
+    }
+    let context = browser.new_context(context_options).await?;
     let page = match context.new_page().await {
         Ok(p) => p,
         Err(e) => {
@@ -391,6 +407,54 @@ async fn setup(options: &TestOptions) -> Result<Fixtures> {
         context,
         page,
     })
+}
+
+/// What to count when the `coverage` section of the configuration enables coverage.
+fn configured_coverage() -> Option<crate::coverage::CoverageOptions> {
+    let c = &config::get().coverage;
+    if c.enabled != Some(true) {
+        return None;
+    }
+    let options = crate::coverage::CoverageOptions {
+        js: c.js.unwrap_or(true),
+        css: c.css.unwrap_or(true),
+        include_anonymous: c.include_anonymous.unwrap_or(false),
+    };
+    if !options.js && !options.css {
+        eprintln!("agito: coverage is enabled with both js and css off, so nothing is counted");
+        return None;
+    }
+    Some(options)
+}
+
+/// Writes a test's coverage, filtered by the configuration's `include` and `exclude`, as
+/// JSON in the coverage directory, for `agito run` to add up. A file that cannot be written is
+/// reported, not raised.
+fn write_coverage(name: &str, coverage: &crate::coverage::Coverage) {
+    let c = &config::get().coverage;
+    let mut coverage = coverage.clone();
+    coverage.retain_matching(
+        c.include.as_deref().unwrap_or_default(),
+        c.exclude.as_deref().unwrap_or_default(),
+    );
+    let dir = std::path::PathBuf::from(
+        c.dir
+            .clone()
+            .unwrap_or_else(|| "target/agito-coverage".into()),
+    );
+    let file = dir.join(format!("{}.json", artifact_name(name)));
+    let written = std::fs::create_dir_all(&dir).and_then(|()| {
+        std::fs::write(
+            &file,
+            serde_json::to_vec(&coverage).expect("coverage serializes"),
+        )
+    });
+    if let Err(e) = written {
+        eprintln!(
+            "agito: could not write the coverage of {name} to {}: {e}",
+            file.display()
+        );
+    }
 }
 
 /// Saves a screenshot of a failed test's page when `failure.screenshot` is configured, and

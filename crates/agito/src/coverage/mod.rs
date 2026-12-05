@@ -21,6 +21,14 @@
 //! [`CoverageThresholds`] sets the percentages a run must reach, checked with
 //! [`expect`](crate::expect())'s [`to_meet_thresholds`](crate::expect::CoverageAssertions::to_meet_thresholds).
 //!
+//! A context counts every page it opens when [`ContextOptions::coverage`] is set, and adds
+//! each page's coverage up as the page closes: [`BrowserContext::coverage`] returns the total.
+//! This is how `#[agito::test]` counts coverage when the `coverage` section of
+//! `agito.config.json` enables it, and how `agito run --coverage` reports on a whole run.
+//!
+//! [`ContextOptions::coverage`]: crate::ContextOptions::coverage
+//! [`BrowserContext::coverage`]: crate::BrowserContext::coverage
+//!
 //! Scripts without a URL, such as `eval` code and the scripts agito itself runs in the page,
 //! are left out unless [`CoverageOptions::include_anonymous`] is set. Counting spans the
 //! page's navigations, but a script the browser has let go of by the time coverage stops,
@@ -48,6 +56,10 @@ use crate::page::Page;
 use crate::transport::{EventStream, Session};
 
 use source_map::SourceMap;
+
+/// The variable naming the directory `#[agito::test]` writes each test's coverage to.
+/// `agito run` sets it.
+pub const DIR_ENV: &str = "AGITO_COVERAGE_DIR";
 
 /// What [`Page::start_coverage`] counts.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -296,6 +308,48 @@ impl Coverage {
         self.stylesheets.retain(|s| keep(&s.url));
         self.original_files.retain(|f| keep(&f.path));
     }
+
+    /// Keeps the files whose URL or path matches one of `include` (or every file, when
+    /// `include` is empty) and none of `exclude`. In a pattern, `*` matches any run of
+    /// characters, `/` included, and everything else matches itself.
+    ///
+    /// ```
+    /// # fn example(mut coverage: agito::coverage::Coverage) {
+    /// coverage.retain_matching(&["http://localhost:*".into()], &["*/vendor/*".into()]);
+    /// # }
+    /// ```
+    pub fn retain_matching(&mut self, include: &[String], exclude: &[String]) {
+        self.retain(|url| {
+            (include.is_empty() || include.iter().any(|p| matches_pattern(p, url)))
+                && !exclude.iter().any(|p| matches_pattern(p, url))
+        });
+    }
+
+    /// Whether nothing was counted.
+    pub fn is_empty(&self) -> bool {
+        self.scripts.is_empty() && self.stylesheets.is_empty() && self.original_files.is_empty()
+    }
+}
+
+/// Whether `text` matches `pattern`, where `*` matches any run of characters.
+fn matches_pattern(pattern: &str, text: &str) -> bool {
+    let mut parts = pattern.split('*');
+    let first = parts.next().unwrap_or_default();
+    let Some(mut rest) = text.strip_prefix(first) else {
+        return false;
+    };
+    let parts: Vec<&str> = parts.collect();
+    let Some((last, middle)) = parts.split_last() else {
+        // No `*`: the whole text must be the pattern.
+        return rest.is_empty();
+    };
+    for part in middle {
+        match rest.find(part) {
+            Some(at) => rest = &rest[at + part.len()..],
+            None => return false,
+        }
+    }
+    rest.len() >= last.len() && rest.ends_with(last)
 }
 
 fn merge_script(mine: &mut ScriptCoverage, other: ScriptCoverage) {
@@ -453,6 +507,11 @@ impl CoverageThresholds {
 pub(crate) struct Run {
     options: CoverageOptions,
     sessions: Vec<Counting>,
+    /// Started by the page's context, for [`ContextOptions::coverage`], rather than by
+    /// [`Page::start_coverage`].
+    ///
+    /// [`ContextOptions::coverage`]: crate::ContextOptions::coverage
+    automatic: bool,
 }
 
 /// Coverage being counted in one session: the page's or an out-of-process iframe's.
@@ -479,6 +538,14 @@ impl Page {
     /// # Ok(()) }
     /// ```
     pub async fn start_coverage(&self, options: CoverageOptions) -> Result<()> {
+        // What the context was counting so far is added to its total, and counting is
+        // handed over to the caller until `stop_coverage`.
+        self.collect_automatic_coverage().await;
+        self.start_run(options, false).await
+    }
+
+    /// Starts a run, the caller's or the context's.
+    async fn start_run(&self, options: CoverageOptions, automatic: bool) -> Result<()> {
         if !options.js && !options.css {
             return Err(Error::invalid_argument(
                 "coverage needs at least one of `js` and `css`",
@@ -495,6 +562,7 @@ impl Page {
             *run = Some(Run {
                 options: options.clone(),
                 sessions: Vec::new(),
+                automatic,
             });
         }
         let main = self.main_frame().session();
@@ -523,10 +591,28 @@ impl Page {
     /// Stops counting and returns the coverage since
     /// [`start_coverage`](Self::start_coverage), with source maps resolved.
     pub async fn stop_coverage(&self) -> Result<Coverage> {
-        let run =
-            self.inner.coverage.lock().unwrap().take().ok_or_else(|| {
-                Error::invalid_argument("coverage is not being counted on this page")
-            })?;
+        let run = {
+            let mut slot = self.inner.coverage.lock().unwrap();
+            if slot.as_ref().is_none_or(|run| run.automatic) {
+                return Err(Error::invalid_argument(
+                    "coverage is not being counted on this page",
+                ));
+            }
+            slot.take().expect("checked above")
+        };
+        let coverage = self.finish_run(run).await?;
+        // The context counts what the caller did too, and takes counting back.
+        if let Some(options) = self.inner.context.options().coverage.clone() {
+            self.inner.context.add_coverage(coverage.clone());
+            if !self.is_closed() {
+                self.start_automatic_coverage(options).await;
+            }
+        }
+        Ok(coverage)
+    }
+
+    /// Stops a run and reads what it counted, with source maps resolved.
+    async fn finish_run(&self, run: Run) -> Result<Coverage> {
         let mut collected = Collected::default();
         for (i, counting) in run.sessions.into_iter().enumerate() {
             match collect(counting, &run.options, &mut collected).await {
@@ -539,9 +625,46 @@ impl Page {
         Ok(self.resolve_maps(collected).await)
     }
 
-    /// Whether coverage is being counted on this page.
+    /// Starts the counting [`ContextOptions::coverage`] asks for, on a page the context just
+    /// opened or one the caller handed counting back on.
+    ///
+    /// [`ContextOptions::coverage`]: crate::ContextOptions::coverage
+    pub(crate) async fn start_automatic_coverage(&self, options: CoverageOptions) {
+        if let Err(e) = self.start_run(options, true).await
+            && !e.is_browser_lost()
+        {
+            tracing::warn!(error = %e, "coverage could not start on a page");
+        }
+    }
+
+    /// Stops the context's counting on this page, if it is counting, and adds what it
+    /// counted to the context's total. Called before the page closes.
+    pub(crate) async fn collect_automatic_coverage(&self) {
+        let run = {
+            let mut slot = self.inner.coverage.lock().unwrap();
+            if !slot.as_ref().is_some_and(|run| run.automatic) {
+                return;
+            }
+            slot.take().expect("checked above")
+        };
+        match self.finish_run(run).await {
+            Ok(coverage) => self.inner.context.add_coverage(coverage),
+            Err(e) if e.is_browser_lost() => {}
+            Err(e) => tracing::warn!(error = %e, "the coverage of a page could not be read"),
+        }
+    }
+
+    /// Whether [`start_coverage`](Self::start_coverage) is counting on this page. Counting
+    /// the context does on its own, for [`ContextOptions::coverage`], does not count here.
+    ///
+    /// [`ContextOptions::coverage`]: crate::ContextOptions::coverage
     pub fn is_counting_coverage(&self) -> bool {
-        self.inner.coverage.lock().unwrap().is_some()
+        self.inner
+            .coverage
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(|run| !run.automatic)
     }
 
     /// Starts counting in an out-of-process iframe's session, if coverage is being counted.
@@ -908,6 +1031,44 @@ fn stylesheet_coverage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn patterns() {
+        assert!(matches_pattern("http://a/x.js", "http://a/x.js"));
+        assert!(!matches_pattern("http://a/x.js", "http://a/x.jsx"));
+        assert!(matches_pattern(
+            "http://localhost:*",
+            "http://localhost:8080/app.js"
+        ));
+        assert!(matches_pattern(
+            "*/vendor/*",
+            "http://a/static/vendor/lib.js"
+        ));
+        assert!(!matches_pattern("*/vendor/*", "http://a/static/app.js"));
+        assert!(matches_pattern("*.css", "http://a/site.css"));
+        assert!(!matches_pattern("*.css", "http://a/site.css.map"));
+        assert!(matches_pattern("*", ""));
+        // A suffix may not reuse what a middle part matched.
+        assert!(!matches_pattern("*ab*ba", "xaba"));
+        assert!(matches_pattern("*ab*ba", "xabba"));
+    }
+
+    #[test]
+    fn retain_matching_includes_then_excludes() {
+        let mut coverage = Coverage {
+            scripts: vec![
+                script("http://app/main.js", Vec::new(), Vec::new()),
+                script("http://app/vendor/lib.js", Vec::new(), Vec::new()),
+                script("https://cdn.example/x.js", Vec::new(), Vec::new()),
+            ],
+            ..Default::default()
+        };
+        coverage.retain_matching(&["http://app/*".into()], &["*/vendor/*".into()]);
+        let urls: Vec<&str> = coverage.scripts.iter().map(|s| s.url.as_str()).collect();
+        assert_eq!(urls, ["http://app/main.js"]);
+        coverage.retain_matching(&[], &[]);
+        assert_eq!(coverage.scripts.len(), 1);
+    }
 
     fn script(
         url: &str,

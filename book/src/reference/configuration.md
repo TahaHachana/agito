@@ -34,7 +34,13 @@ A file that cannot be parsed is ignored with a warning, rather than failing ever
   "locator": { "timeout": 30000 },
   "assertions": { "timeout": 10000 },
   "failure": { "screenshot": true, "trace": true, "screenshotPath": "target/agito-failures" },
-  "accessibility": { "mode": "warn", "auditAfterActions": false, "skipRules": [] }
+  "accessibility": { "mode": "warn", "auditAfterActions": false, "skipRules": [] },
+  "coverage": {
+    "enabled": true,
+    "exclude": ["*/vendor/*"],
+    "thresholds": { "jsLines": 80 },
+    "reporters": ["html:target/coverage"]
+  }
 }
 ```
 
@@ -93,6 +99,23 @@ Automatic accessibility audits: see [Accessibility](../writing/accessibility.md#
 | `auditAfterActions` | | `false` | Also audit after clicks, fills, selects and checks |
 | `includeWarnings` | | `true` | Whether warnings fail a test in enforce mode, as errors do |
 | `skipRules` | `AGITO_ACCESSIBILITY_SKIP_RULES` | none | Rule ids not to run; the variable takes them comma-separated |
+
+### coverage
+
+Code coverage in every `#[agito::test]`, added up by `agito run`: see
+[Coverage across a test run](../writing/coverage.md#across-a-test-run).
+
+| Key | Variable | Default | Meaning |
+|---|---|---|---|
+| `enabled` | `AGITO_COVERAGE` | `false` | Count coverage in every `#[agito::test]`; `agito run --coverage` sets it |
+| `js` | | `true` | Count JavaScript |
+| `css` | | `true` | Count CSS rules |
+| `includeAnonymous` | | `false` | Keep scripts and stylesheets without a URL, such as `eval` code |
+| `include` | | everything | URL patterns to keep, where `*` matches anything, such as `http://localhost:3000/*` |
+| `exclude` | | none | URL patterns to leave out, such as `*/vendor/*` |
+| `thresholds` | | none | `jsLines`, `jsFunctions`, `cssRules` and `originalLines`: the least share, from 0 to 100, the run must reach, or `agito run` fails |
+| `reporters` | | none | The reports `agito run` writes: `html:DIR`, `cobertura:PATH` or `json:PATH` |
+| `dir` | `AGITO_COVERAGE_DIR` | `target/agito-coverage` | Where each test writes its coverage as JSON; `agito run` sets its own |
 
 ### failure
 

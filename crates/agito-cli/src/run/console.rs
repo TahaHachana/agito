@@ -47,14 +47,19 @@ pub struct Console {
     color: bool,
 }
 
-const GREEN: &str = "\x1b[32m";
-const RED: &str = "\x1b[31m";
-const YELLOW: &str = "\x1b[33m";
-const GRAY: &str = "\x1b[90m";
-const BOLD: &str = "\x1b[1m";
-const RESET: &str = "\x1b[0m";
+pub(super) const GREEN: &str = "\x1b[32m";
+pub(super) const RED: &str = "\x1b[31m";
+pub(super) const YELLOW: &str = "\x1b[33m";
+pub(super) const GRAY: &str = "\x1b[90m";
+pub(super) const BOLD: &str = "\x1b[1m";
+pub(super) const RESET: &str = "\x1b[0m";
 
 impl Console {
+    /// Whether output is painted.
+    pub fn color(&self) -> bool {
+        self.color
+    }
+
     pub fn new() -> Console {
         Console {
             color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),

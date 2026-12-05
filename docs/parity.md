@@ -12,7 +12,7 @@ run real browser tests.
 | 3 | Plugins, selectors, Locator + actionability, network/routing/HAR, dialogs/downloads/file chooser | Done |
 | 4 | `expect` assertions, `#[agito::test]` harness, samples | MVP done (see gaps) |
 | 5 | Firefox / WebDriver BiDi | Deferred until there is demand ([why](roadmap.md#phase-5-firefox--webdriver-bidi-deferred)) |
-| 6 | Accessibility, performance, coverage, tracing, video | In progress: all done but coverage in the harness, config and `agito run` |
+| 6 | Accessibility, performance, coverage, tracing, video | Done |
 | 7 | CLI (`agito`) | Done; `run` settings in `agito.config.json` left |
 | 8 | Recorder, codegen, check-selectors | Not started |
 | 9 | MCP server | Done, but for `generate_pom`, which waits for phase 8 |
@@ -22,7 +22,8 @@ run real browser tests.
 
 | Motus | agito |
 |---|---|
-| `CoverageCollector`, `CoverageAggregator`, `CoverageThresholds`, `Vlq`, `SourceMapParser`, `SourceMapFetcher`, `SourceMapResolver`, `CoverageRemapper`, `CoverageData` | `agito::coverage`: `page.start_coverage` / `stop_coverage`, `Coverage` (`merge`, `retain`, `summary`), `CoverageThresholds`, `to_meet_thresholds` |
+| `CoverageCollector`, `CoverageAggregator`, `CoverageThresholds`, `Vlq`, `SourceMapParser`, `SourceMapFetcher`, `SourceMapResolver`, `CoverageRemapper`, `CoverageData` | `agito::coverage`: `page.start_coverage` / `stop_coverage`, `Coverage` (`merge`, `retain`, `retain_matching`, `summary`), `CoverageThresholds`, `to_meet_thresholds`, `ContextOptions::coverage`, `context.coverage()` |
+| `CoverageSink`, `CoverageService`, the `coverage` config section, `motus run --coverage`, `CoverageConsoleReporter`, `CoverageHtmlReporter`, `CoberturaReporter` | the harness writing each test's coverage, the `coverage` section of `agito.config.json`, `agito run --coverage` / `--coverage-report html:\|cobertura:\|json:` |
 | `MjpegAviWriter`, `VideoRecorder`, `RecordVideoOptions`, `IPage.StartVideoRecordingAsync` / `StopVideoRecordingAsync` | `video` (the AVI writer), `page.start_video` / `stop_video` / `video_path`, `ContextOptions::record_video` |
 | `ITracing` (`Tracing.StartAsync` / `StopAsync`), `TracePackager`, `FailureTracing` | `context.start_tracing` / `stop_tracing` / `discard_tracing`, `TracingOptions`, `failure.trace` |
 | `PerformanceMetricsCollector`, `PerformanceBudget`, `[PerformanceBudget]`, `ToMeetPerformanceBudgetAsync`, `ToHaveLcpBelowAsync` and the other metric assertions | `page.performance_metrics()`, `performance::PerformanceBudget`, `perf_budget(...)`, `to_meet_performance_budget`, `to_have_lcp_below` and the others |
@@ -94,9 +95,12 @@ run real browser tests.
   as in Puppeteer, rather than when the command times out.
 - Profiles left by test binaries are swept on the next launch.
 
-- Coverage is started and stopped on a page (`page.start_coverage` / `stop_coverage`), not
-  collected by a context-wide hook as each page closes. Coverage in the harness and
-  `agito run` comes next.
+- Coverage across a run is counted by the context (`ContextOptions::coverage`) rather than a
+  plugin hook, and a test's own `start_coverage` takes over from it and hands counting back.
+  Every page a test opens is added to its coverage; Motus's runner kept only the last page's.
+  `include` and `exclude` URL patterns, a JSON report, and thresholds on JS functions and
+  original lines are agito's own. `--coverage` is a flag and `--coverage-report` takes the
+  specs, where Motus's `--coverage` took both.
 - JS block coverage is flattened so the innermost range decides each byte: a branch that never
   ran is uncovered inside a function that did. Motus added up overlapping ranges, so a line was
   covered whenever its function ran. Blank lines are not counted, and function coverage (the

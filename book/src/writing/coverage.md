@@ -118,6 +118,48 @@ A threshold on something not measured fails: a CSS threshold when no stylesheet 
 usually means coverage was not collected as intended. `thresholds.checks(&summary)` returns
 each check without failing.
 
+## Across a test run
+
+To know what a whole suite covers, let every test count, rather than starting and stopping
+coverage in each. `agito run --coverage` does that and reports the run's total (see
+[agito run](../running/agito-run.md#coverage)):
+
+```sh
+agito run --coverage --coverage-report html:target/coverage
+```
+
+With coverage on, each `#[agito::test]`'s context counts every page it opens, from when the
+page opens until it closes, including popups. When the test ends its coverage is filtered by
+the `include` and `exclude` patterns of the [`coverage` configuration](../reference/configuration.md#coverage)
+and written as JSON, which `agito run` adds up. Under plain `cargo test`, `"enabled": true`
+(or `AGITO_COVERAGE=1`) has each test write its file to `target/agito-coverage`, where
+`Coverage::merge` can add them up.
+
+A test that calls `start_coverage` itself still can: what the context counted so far is kept,
+the test's own run takes over until `stop_coverage`, and then the context counts again. The
+test's run is in the total too.
+
+Outside the harness, `ContextOptions::coverage` does the same for any context, and
+`context.coverage()` returns the total of the pages counted so far. A page is added when it
+closes, so read it after closing the context:
+
+```rust,ignore
+let context = browser
+    .new_context(ContextOptions {
+        coverage: Some(CoverageOptions::default()),
+        ..Default::default()
+    })
+    .await?;
+let page = context.new_page().await?;
+page.goto("https://shop.test/").await?;
+context.close().await?;
+let coverage = context.coverage();
+```
+
+A page that closes itself, such as a popup calling `window.close()`, is gone before its
+coverage can be read, and is not counted. Neither is code a popup runs before agito attaches
+to it.
+
 ## Limits
 
 - **Navigations:** counting spans a page's navigations, cross-site ones included. A script

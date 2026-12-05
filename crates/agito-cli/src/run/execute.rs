@@ -82,6 +82,8 @@ pub struct Settings {
     pub results_root: PathBuf,
     /// `--a11y`: the accessibility mode for every test, overriding the configuration.
     pub accessibility: Option<String>,
+    /// Where tests write their coverage, a directory per binary, when coverage is on.
+    pub coverage_dir: Option<PathBuf>,
 }
 
 /// Arguments beyond this length are split over several runs of a binary, well within
@@ -144,6 +146,14 @@ fn run_once(
     command.env(RESULTS_DIR, &results_dir);
     if let Some(mode) = &settings.accessibility {
         command.env("AGITO_ACCESSIBILITY_MODE", mode);
+    }
+    if let Some(dir) = &settings.coverage_dir {
+        // Kept across a binary's runs: a re-run test's file replaces its earlier one.
+        command.env("AGITO_COVERAGE", "1");
+        command.env(
+            agito::coverage::DIR_ENV,
+            dir.join(artifact_name(&binary.id)),
+        );
     }
     if let Some(threads) = settings.test_threads {
         command.arg(format!("--test-threads={threads}"));

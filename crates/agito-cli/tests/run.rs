@@ -27,6 +27,16 @@ fn run(state: &Path, args: &[&str]) -> (Output, String) {
 
 /// `agito run <args>` with extra environment variables for the run.
 fn run_with_env(state: &Path, args: &[&str], envs: &[(&str, &str)]) -> (Output, String) {
+    run_in(None, state, args, envs)
+}
+
+/// `agito run <args>`, from `cwd` when given, where it looks for `agito.config.json`.
+fn run_in(
+    cwd: Option<&Path>,
+    state: &Path,
+    args: &[&str],
+    envs: &[(&str, &str)],
+) -> (Output, String) {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixture/Cargo.toml");
     // `run`'s own options must come before the cargo arguments, so the manifest goes between
     // them and the test arguments after `--`.
@@ -37,7 +47,11 @@ fn run_with_env(state: &Path, args: &[&str], envs: &[(&str, &str)]) -> (Output, 
     let mut command_args: Vec<&str> = options.to_vec();
     command_args.extend(["--manifest-path", fixture.to_str().unwrap()]);
     command_args.extend(tests);
-    let output = Command::new(env!("CARGO_BIN_EXE_agito"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agito"));
+    if let Some(cwd) = cwd {
+        command.current_dir(cwd);
+    }
+    let output = command
         .arg("run")
         .args(&command_args)
         .env("CARGO_TARGET_DIR", workspace().join("target/run-fixture"))
@@ -341,6 +355,87 @@ fn a11y_warn_reports_violations_and_enforce_fails_on_them() {
         stdout.contains("accessibility violation(s), in enforce mode"),
         "{stdout}"
     );
+    std::fs::remove_dir_all(state).unwrap();
+}
+
+#[cfg(feature = "integration")]
+#[test]
+fn coverage_is_added_up_reported_and_held_to_thresholds() {
+    let state = scratch("coverage");
+    let cobertura = state.join("out/coverage.xml");
+    let html = state.join("out/html");
+    let json = state.join("out/coverage.json");
+    let (output, stdout) = run(
+        &state,
+        &[
+            "--coverage-report",
+            &format!("cobertura:{}", cobertura.display()),
+            "--coverage-report",
+            &format!("html:{}", html.display()),
+            "--coverage-report",
+            &format!("json:{}", json.display()),
+            "--features",
+            "browser",
+            "--",
+            "coverage::",
+        ],
+    );
+    assert!(output.status.success(), "{stdout}");
+    assert_eq!(
+        labelled(&stdout, "PASS"),
+        [
+            "run-fixture::coverage::takes_one_branch",
+            "run-fixture::coverage::takes_the_other_branch",
+        ]
+    );
+    assert!(stdout.contains("Coverage\n"), "{stdout}");
+    // Each test runs one branch of `pick`: together they cover all of it.
+    assert!(stdout.contains("JS lines        6/6 (100.0%)"), "{stdout}");
+    assert!(stdout.contains("JS functions    1/1 (100.0%)"), "{stdout}");
+    assert!(stdout.contains("CSS rules       1/2 (50.0%)"), "{stdout}");
+
+    let xml = std::fs::read_to_string(&cobertura).unwrap();
+    assert!(xml.contains("<coverage line-rate="), "{xml}");
+    assert!(xml.contains("<method name=\"pick\""), "{xml}");
+    assert!(html.join("index.html").is_file());
+    assert!(html.join("files/0.html").is_file());
+    let total: agito::coverage::Coverage =
+        serde_json::from_slice(&std::fs::read(&json).unwrap()).unwrap();
+    assert_eq!(total.scripts.len(), 1, "one page, counted by both tests");
+    assert_eq!(total.summary().js_lines.covered, 6);
+
+    // Thresholds in the configuration fail a run that misses them. One test alone covers
+    // only part of `pick`.
+    std::fs::write(
+        state.join("agito.config.json"),
+        r#"{ "coverage": { "enabled": true, "thresholds": { "jsLines": 100, "cssRules": 50 } } }"#,
+    )
+    .unwrap();
+    let (output, stdout) = run_in(
+        Some(&state),
+        &state,
+        &["--features", "browser", "--", "coverage::takes_one_branch"],
+        &[],
+    );
+    assert!(!output.status.success(), "below a threshold: {stdout}");
+    assert_eq!(
+        labelled(&stdout, "PASS"),
+        ["run-fixture::coverage::takes_one_branch"]
+    );
+    assert!(
+        stdout.contains("js.lines >= 100%: 5/6 (83.3%) (below)"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("css.rules >= 50%: 1/2 (50.0%) (ok)"),
+        "{stdout}"
+    );
+    assert!(String::from_utf8_lossy(&output.stderr).contains("coverage is below 1 threshold(s)"));
+
+    // Without coverage asked for, nothing is counted or reported.
+    let (output, stdout) = run(&state, &["--features", "browser", "--", "coverage::"]);
+    assert!(output.status.success(), "{stdout}");
+    assert!(!stdout.contains("JS lines"), "{stdout}");
     std::fs::remove_dir_all(state).unwrap();
 }
 

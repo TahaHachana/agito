@@ -112,6 +112,10 @@ pub struct ContextOptions {
     /// Automatic accessibility audits, from the `accessibility` section of
     /// `agito.config.json` by default; off when it has none.
     pub accessibility: crate::accessibility::AccessibilityOptions,
+    /// Count code coverage on every page, from when it opens until it closes, and add it up:
+    /// [`BrowserContext::coverage`] returns the total. `None` by default; `#[agito::test]`
+    /// sets it from the `coverage` section of `agito.config.json`.
+    pub coverage: Option<crate::coverage::CoverageOptions>,
 }
 
 impl Default for ContextOptions {
@@ -141,6 +145,7 @@ impl Default for ContextOptions {
             storage_state: None,
             record_video: None,
             accessibility: crate::accessibility::AccessibilityOptions::default(),
+            coverage: None,
         }
     }
 }
@@ -237,6 +242,8 @@ pub(crate) struct ContextInner {
     /// Where this context's downloads land, named by download id; removed with the context.
     pub download_dir: PathBuf,
     pub downloads: Mutex<HashMap<String, Download>>,
+    /// The coverage of the pages counted so far, for [`ContextOptions::coverage`].
+    coverage: Mutex<crate::coverage::Coverage>,
 }
 
 impl Drop for ContextInner {
@@ -316,6 +323,7 @@ impl BrowserContext {
             page_handlers: Mutex::new(Vec::new()),
             download_dir,
             downloads: Mutex::new(HashMap::new()),
+            coverage: Mutex::new(crate::coverage::Coverage::default()),
         });
         Ok(Self { inner })
     }
@@ -449,6 +457,9 @@ impl BrowserContext {
         }
         if let Some(recorder) = self.recorder() {
             recorder.page_opened(&page);
+        }
+        if let Some(options) = &self.inner.options.coverage {
+            page.start_automatic_coverage(options.clone()).await;
         }
         if let Some(dir) = &self.inner.options.record_video {
             let path = dir.join(format!("{}.avi", page.target_id()));
@@ -798,11 +809,43 @@ impl BrowserContext {
         self.inner.accessibility_found.lock().unwrap().clone()
     }
 
+    /// The code coverage of this context's pages, added up, when
+    /// [`ContextOptions::coverage`] is set; empty otherwise. A page's coverage is added when
+    /// it closes, or when the context does, so read this after
+    /// [`close`](Self::close) for every page.
+    ///
+    /// ```no_run
+    /// # async fn example(browser: agito::Browser) -> agito::Result<()> {
+    /// use agito::coverage::CoverageOptions;
+    ///
+    /// let context = browser
+    ///     .new_context(agito::ContextOptions {
+    ///         coverage: Some(CoverageOptions::default()),
+    ///         ..Default::default()
+    ///     })
+    ///     .await?;
+    /// let page = context.new_page().await?;
+    /// page.goto("https://shop.test/").await?;
+    /// context.close().await?;
+    /// println!("JS lines {}", context.coverage().summary().js_lines);
+    /// # Ok(()) }
+    /// ```
+    pub fn coverage(&self) -> crate::coverage::Coverage {
+        self.inner.coverage.lock().unwrap().clone()
+    }
+
+    /// Adds a page's coverage to the context's total.
+    pub(crate) fn add_coverage(&self, coverage: crate::coverage::Coverage) {
+        self.inner.coverage.lock().unwrap().merge(coverage);
+    }
+
     /// Closes every page in the context and the context itself.
     pub async fn close(&self) -> Result<()> {
         if self.inner.closed.swap(true, Ordering::SeqCst) {
             return Ok(());
         }
+        // Coverage is read while the pages are still there to ask.
+        futures::future::join_all(self.pages().iter().map(Page::collect_automatic_coverage)).await;
         // Videos are finished while their pages still paint, so the files are whole when
         // close returns.
         futures::future::join_all(self.pages().iter().map(Page::finish_video)).await;
