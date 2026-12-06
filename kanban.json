@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "934dda93-1fa4-4a04-9b51-1ab8f2663338",
-    "saved_at": "2026-12-05T05:34:54.854171474Z",
+    "instance_id": "5e6cd665-dfc8-4f12-b571-c78a75b4f284",
+    "saved_at": "2026-12-06T11:30:00.944572657Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -33,8 +33,8 @@
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
         "card_number": 1,
-        "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
-        "completed_at": null,
+        "column_id": "4b98d97a-1607-4aea-b64c-8657dcb4ffda",
+        "completed_at": "2026-12-06T11:30:00.935205306Z",
         "created_at": "2026-12-03T07:04:07.578255308Z",
         "description": "Last open item in phase 6 (increment A merged in #26).\n\n- Collect coverage across a test run in the harness, configured in `agito.config.json`.\n- `agito run --coverage` with console, HTML and Cobertura reports.\n- Thresholds fail the run.\n\nAlso clears phase 7's Cobertura / coverage-mode leftover. See docs/roadmap.md, \"Order of work\" step 5.",
         "due_date": null,
@@ -48,9 +48,31 @@
         "priority": "High",
         "sprint_id": null,
         "sprint_logs": [],
-        "status": "InProgress",
+        "status": "Done",
         "title": "Coverage increment B: harness, config and `agito run --coverage`",
-        "updated_at": "2026-12-05T05:34:54.853935070Z"
+        "updated_at": "2026-12-06T11:30:00.935205169Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 2,
+        "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.592848572Z",
+        "description": "Phase 7's remaining leftover: let `agito run` read its settings (filters, workers, retries, reports, etc.) from `agito.config.json`. Small; fits alongside coverage increment B.",
+        "due_date": null,
+        "id": "1b822cb6-8d5d-4fde-bfa6-adb9909fdbc7",
+        "labels": [
+          "phase-7"
+        ],
+        "points": null,
+        "position": 0,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "InProgress",
+        "title": "`agito run` settings in agito.config.json",
+        "updated_at": "2026-12-06T11:30:00.944457877Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -73,28 +95,6 @@
         "status": "Todo",
         "title": "Phase 8: recorder, codegen and check-selectors",
         "updated_at": "2026-12-03T07:04:07.614838792Z"
-      },
-      {
-        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 2,
-        "column_id": "d51fe594-a967-4525-8430-cfecb05b42b1",
-        "completed_at": null,
-        "created_at": "2026-12-03T07:04:07.592848572Z",
-        "description": "Phase 7's remaining leftover: let `agito run` read its settings (filters, workers, retries, reports, etc.) from `agito.config.json`. Small; fits alongside coverage increment B.",
-        "due_date": null,
-        "id": "1b822cb6-8d5d-4fde-bfa6-adb9909fdbc7",
-        "labels": [
-          "phase-7"
-        ],
-        "points": null,
-        "position": 1,
-        "prefix": "task",
-        "priority": "Medium",
-        "sprint_id": null,
-        "sprint_logs": [],
-        "status": "Todo",
-        "title": "`agito run` settings in agito.config.json",
-        "updated_at": "2026-12-03T07:04:07.592848572Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",

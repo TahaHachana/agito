@@ -28,6 +28,8 @@ pub struct Config {
     pub performance: PerformanceConfig,
     /// `coverage`: code coverage across the `#[agito::test]`s of a run.
     pub coverage: CoverageConfig,
+    /// `run`: the defaults of `agito run`.
+    pub run: RunConfig,
 }
 
 /// The `launch` section.
@@ -156,6 +158,50 @@ pub struct CoverageConfig {
     /// Where each test's coverage is written as JSON under plain `cargo test`. Default:
     /// `target/agito-coverage`.
     pub dir: Option<String>,
+}
+
+/// The `run` section: the defaults of `agito run`. Its options override each of these, and
+/// a list given on the command line replaces the one here.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RunConfig {
+    /// Arguments for `cargo test --no-run`, such as `["--workspace", "--features", "e2e"]`.
+    pub cargo_args: Option<Vec<String>>,
+    /// Test name patterns: a test runs if its full name contains one.
+    pub filter: Option<Vec<String>>,
+    /// Tests whose full name contains one of these do not run.
+    pub skip: Option<Vec<String>>,
+    /// Tests run at once in each binary: a number, or `"auto"` for one per CPU.
+    pub workers: Option<Workers>,
+    /// Re-run a failed test up to this many more times.
+    pub retries: Option<u32>,
+    /// Fail the run when a test is flaky.
+    pub fail_on_flaky: Option<bool>,
+    /// A file of full test names whose failures do not fail the run.
+    pub quarantine: Option<String>,
+    /// A JSON file that accumulates each test's runs, failures and flaky passes.
+    pub flaky_history: Option<String>,
+    /// The reports to write: `junit:<path>` or `html:<path>`.
+    pub reporters: Option<Vec<String>>,
+}
+
+/// `run.workers`: a number, or a word such as `"auto"`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum Workers {
+    /// So many tests at once.
+    Count(u64),
+    /// A word, of which `agito run` takes `auto`.
+    Named(String),
+}
+
+impl std::fmt::Display for Workers {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Workers::Count(n) => write!(f, "{n}"),
+            Workers::Named(s) => f.write_str(s),
+        }
+    }
 }
 
 /// The `failure` section.
@@ -356,6 +402,35 @@ mod tests {
         assert_eq!(c.coverage.exclude.unwrap(), ["*/vendor/*"]);
         assert_eq!(c.coverage.thresholds.unwrap().js_lines, Some(80.0));
         assert_eq!(c.coverage.reporters.unwrap(), ["html:cov"]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn run_section() {
+        let root = std::env::temp_dir().join(format!("agito-config-run-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join(FILE_NAME),
+            r#"{ "run": { "cargoArgs": ["--workspace"], "filter": ["checkout"], "skip": ["slow"],
+                 "workers": 2, "retries": 1, "failOnFlaky": true, "quarantine": "q.txt",
+                 "flakyHistory": "target/flaky.json", "reporters": ["junit:r.xml"] } }"#,
+        )
+        .unwrap();
+        let r = load(&root, &env(&[])).run;
+        assert_eq!(r.cargo_args.unwrap(), ["--workspace"]);
+        assert_eq!(r.filter.unwrap(), ["checkout"]);
+        assert_eq!(r.skip.unwrap(), ["slow"]);
+        assert_eq!(r.workers, Some(Workers::Count(2)));
+        assert_eq!(r.retries, Some(1));
+        assert_eq!(r.fail_on_flaky, Some(true));
+        assert_eq!(r.quarantine.as_deref(), Some("q.txt"));
+        assert_eq!(r.flaky_history.as_deref(), Some("target/flaky.json"));
+        assert_eq!(r.reporters.unwrap(), ["junit:r.xml"]);
+
+        std::fs::write(root.join(FILE_NAME), r#"{ "run": { "workers": "auto" } }"#).unwrap();
+        let workers = load(&root, &env(&[])).run.workers.unwrap();
+        assert_eq!(workers, Workers::Named("auto".into()));
+        assert_eq!(workers.to_string(), "auto");
         std::fs::remove_dir_all(root).unwrap();
     }
 

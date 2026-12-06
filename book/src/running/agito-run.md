@@ -176,6 +176,31 @@ tests up. A test retried by `--retries` counts only once, from its last run. See
 [Coverage across a test run](../writing/coverage.md#across-a-test-run) for what each test
 counts.
 
+## Settings in agito.config.json
+
+The `run` section of [`agito.config.json`](../reference/configuration.md#run) holds what a
+project passes every time, so a plain `agito run` does the right thing:
+
+```json
+{
+  "run": {
+    "cargoArgs": ["--workspace", "--features", "e2e"],
+    "skip": ["slow"],
+    "workers": 4,
+    "retries": 2,
+    "failOnFlaky": false,
+    "quarantine": "quarantine.txt",
+    "flakyHistory": "target/flaky.json",
+    "reporters": ["junit:target/junit.xml", "html:target/report.html"]
+  }
+}
+```
+
+Options on the command line win. A list given there replaces the configured one rather than
+adding to it: `--reporter` replaces `reporters`, cargo arguments replace `cargoArgs`, and
+patterns and `--skip` after `--` replace `filter` and `skip` respectively. `--fail-on-flaky`
+can only turn failing on flaky tests on.
+
 ## When a test binary crashes
 
 If a binary dies part-way, from a segfault or an `abort()`, the tests it had not reported are

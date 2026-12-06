@@ -119,7 +119,7 @@ planned. That way the attribute can be used as `#[agito::test]`.
 | 4 | `expect`, `#[agito::test]`, samples | Done; smaller gaps remain |
 | 5 | Firefox over WebDriver BiDi | Deferred until there is demand |
 | 6 | Accessibility, performance, coverage, tracing, video | Done |
-| 7 | CLI | Done; `run` settings in `agito.config.json` left |
+| 7 | CLI | Done |
 | 8 | Recorder, codegen, check-selectors | Not started |
 | 9 | MCP server | Done, but for `generate_pom`, which waits for phase 8 |
 | 10 | Visual runner | Not started |
@@ -269,7 +269,7 @@ The plan, when it comes:
     `--quarantine <file>` and `#[agito::test(quarantine = "reason")]`, `--fail-on-flaky`,
     `--flaky-history`, console, JUnit and HTML reports, and `--coverage` with its
     console, HTML, Cobertura and JSON reports.
-  - Left: `run` settings in `agito.config.json`.
+  - Done: `run` settings in `agito.config.json`, which the options override.
 - **`shard merge`:** done. It merges the shards' JUnit reports by test, checks with
   `--expect N` that shards 1 to N are each there once, and writes JUnit or HTML. The JUnit
   report keeps what a merge reads back as properties (shard, quarantine, attempts), and an

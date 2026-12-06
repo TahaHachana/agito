@@ -40,6 +40,13 @@ A file that cannot be parsed is ignored with a warning, rather than failing ever
     "exclude": ["*/vendor/*"],
     "thresholds": { "jsLines": 80 },
     "reporters": ["html:target/coverage"]
+  },
+  "run": {
+    "cargoArgs": ["--workspace", "--features", "e2e"],
+    "skip": ["slow"],
+    "retries": 2,
+    "quarantine": "quarantine.txt",
+    "reporters": ["junit:target/junit.xml"]
   }
 }
 ```
@@ -116,6 +123,27 @@ Code coverage in every `#[agito::test]`, added up by `agito run`: see
 | `thresholds` | | none | `jsLines`, `jsFunctions`, `cssRules` and `originalLines`: the least share, from 0 to 100, the run must reach, or `agito run` fails |
 | `reporters` | | none | The reports `agito run` writes: `html:DIR`, `cobertura:PATH` or `json:PATH` |
 | `dir` | `AGITO_COVERAGE_DIR` | `target/agito-coverage` | Where each test writes its coverage as JSON; `agito run` sets its own |
+
+### run
+
+The defaults of [`agito run`](../running/agito-run.md#settings-in-agitoconfigjson). Each of its
+options overrides the matching key, and a list given on the command line replaces the one
+here. Paths are relative to the directory `agito run` is started from.
+
+| Key | Option | Default | Meaning |
+|---|---|---|---|
+| `cargoArgs` | `CARGO_ARGS` | none | Arguments for `cargo test --no-run`, such as `["-p", "shop", "--features", "e2e"]` |
+| `filter` | patterns after `--` | every test | Test name patterns: a test runs if its full name contains one |
+| `skip` | `--skip` after `--` | none | Tests whose full name contains one of these do not run |
+| `workers` | `--workers` | `"auto"` | Tests run at once in each binary: a number, or `"auto"` for one per CPU |
+| `retries` | `--retries` | 0 | Re-run a failed test up to this many more times |
+| `failOnFlaky` | `--fail-on-flaky` | `false` | Fail the run when a test is flaky |
+| `quarantine` | `--quarantine` | none | A file of full test names whose failures do not fail the run |
+| `flakyHistory` | `--flaky-history` | none | A JSON file that accumulates each test's runs, failures and flaky passes |
+| `reporters` | `--reporter` | none | The reports to write: `junit:PATH` or `html:PATH` |
+
+`--shard` has no key, since each machine of a sharded run takes its own. Accessibility
+audits and coverage have their own sections.
 
 ### failure
 

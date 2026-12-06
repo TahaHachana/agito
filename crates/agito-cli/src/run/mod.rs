@@ -41,6 +41,8 @@ pub struct RunArgs {
     shard: Option<Shard>,
 
     /// Tests run at once in each binary: a number, or auto for one per CPU (the default).
+    /// Overrides run.workers in agito.config.json, as each option here overrides its run
+    /// setting; a list given here, such as the reporters, replaces the configured one.
     #[arg(long, value_name = "N|auto")]
     workers: Option<String>,
 
@@ -50,8 +52,8 @@ pub struct RunArgs {
     reporters: Vec<Reporter>,
 
     /// Re-run a failed test up to N more times. One that then passes is reported as flaky.
-    #[arg(long, default_value_t = 0, value_name = "N")]
-    retries: u32,
+    #[arg(long, value_name = "N")]
+    retries: Option<u32>,
 
     /// Fail the run when a test is flaky.
     #[arg(long)]
@@ -80,11 +82,13 @@ pub struct RunArgs {
     #[arg(long = "coverage-report", value_name = "SPEC")]
     coverage_reports: Vec<CoverageReporter>,
 
-    /// Arguments for `cargo test --no-run`, such as -p, --features or --release.
+    /// Arguments for `cargo test --no-run`, such as -p, --features or --release. Replace
+    /// run.cargoArgs in agito.config.json.
     #[arg(allow_hyphen_values = true, value_name = "CARGO_ARGS")]
     cargo_args: Vec<String>,
 
     /// After `--`: test name patterns, --exact, --skip <pattern>, --ignored, --include-ignored.
+    /// Patterns replace run.filter in agito.config.json, and skips replace run.skip.
     #[arg(last = true, allow_hyphen_values = true, value_name = "TEST_ARGS")]
     test_args: Vec<String>,
 }
@@ -104,19 +108,89 @@ impl RunArgs {
     }
 }
 
-/// Runs the suite. Returns whether it passed.
-pub fn run(args: RunArgs) -> Result<bool> {
-    let started = Instant::now();
-    let (cargo_args, test_args) = args.split();
-    let filters = Filters::parse(&test_args)?;
-    let test_threads = match args.workers.as_deref() {
+/// The settings of a run: the options, with the `run` section of `agito.config.json` filling
+/// in what they leave out.
+#[derive(Debug, PartialEq)]
+struct Resolved {
+    cargo_args: Vec<String>,
+    filters: Filters,
+    test_threads: Option<usize>,
+    retries: u32,
+    fail_on_flaky: bool,
+    quarantine: Option<PathBuf>,
+    flaky_history: Option<PathBuf>,
+    reporters: Vec<Reporter>,
+}
+
+fn resolve(args: &RunArgs, config: &agito::config::RunConfig) -> Result<Resolved> {
+    let (mut cargo_args, test_args) = args.split();
+    if cargo_args.is_empty() {
+        cargo_args = config.cargo_args.clone().unwrap_or_default();
+    }
+    let mut filters = Filters::parse(&test_args)?;
+    if filters.patterns.is_empty() {
+        filters.patterns = config.filter.clone().unwrap_or_default();
+    }
+    if filters.skip.is_empty() {
+        filters.skip = config.skip.clone().unwrap_or_default();
+    }
+    let (workers, source) = match (&args.workers, &config.workers) {
+        (Some(w), _) => (Some(w.clone()), "--workers"),
+        (None, Some(w)) => (Some(w.to_string()), "agito.config.json, run.workers,"),
+        (None, None) => (None, ""),
+    };
+    let test_threads = match workers.as_deref() {
         None | Some("auto") => None,
         Some(n) => match n.parse::<usize>() {
             Ok(n) if n > 0 => Some(n),
-            _ => bail!("--workers takes a positive number or auto, not '{n}'"),
+            _ => bail!("{source} takes a positive number or auto, not '{n}'"),
         },
     };
-    let quarantine_list = match &args.quarantine {
+    let reporters = if args.reporters.is_empty() {
+        config
+            .reporters
+            .iter()
+            .flatten()
+            .map(|spec| {
+                spec.parse::<Reporter>()
+                    .map_err(|e| anyhow::anyhow!("agito.config.json, run.reporters: {e}"))
+            })
+            .collect::<Result<Vec<_>>>()?
+    } else {
+        args.reporters.clone()
+    };
+    Ok(Resolved {
+        cargo_args,
+        filters,
+        test_threads,
+        retries: args.retries.or(config.retries).unwrap_or(0),
+        fail_on_flaky: args.fail_on_flaky || config.fail_on_flaky == Some(true),
+        quarantine: args
+            .quarantine
+            .clone()
+            .or_else(|| config.quarantine.as_ref().map(PathBuf::from)),
+        flaky_history: args
+            .flaky_history
+            .clone()
+            .or_else(|| config.flaky_history.as_ref().map(PathBuf::from)),
+        reporters,
+    })
+}
+
+/// Runs the suite. Returns whether it passed.
+pub fn run(args: RunArgs) -> Result<bool> {
+    let started = Instant::now();
+    let Resolved {
+        cargo_args,
+        filters,
+        test_threads,
+        retries,
+        fail_on_flaky,
+        quarantine,
+        flaky_history,
+        reporters,
+    } = resolve(&args, &agito::config::get().run)?;
+    let quarantine_list = match &quarantine {
         Some(path) => select::read_quarantine(path)?,
         None => HashSet::new(),
     };
@@ -199,7 +273,7 @@ pub fn run(args: RunArgs) -> Result<bool> {
     }
 
     // Each round re-runs what still fails, a binary at a time.
-    for attempt in 2..=args.retries + 1 {
+    for attempt in 2..=retries + 1 {
         let failing: Vec<&TestCase> = to_run
             .iter()
             .filter(|t| {
@@ -211,7 +285,7 @@ pub fn run(args: RunArgs) -> Result<bool> {
         if failing.is_empty() {
             break;
         }
-        console.retrying(failing.len(), attempt, args.retries + 1);
+        console.retrying(failing.len(), attempt, retries + 1);
         for binary in &binaries {
             let tests: Vec<&TestCase> = failing
                 .iter()
@@ -250,10 +324,10 @@ pub fn run(args: RunArgs) -> Result<bool> {
         elapsed,
         shard: args.shard,
     };
-    for reporter in &args.reporters {
+    for reporter in &reporters {
         reporter.write(&report)?;
     }
-    if let Some(path) = &args.flaky_history {
+    if let Some(path) = &flaky_history {
         reports::update_history(path, &all, SystemTime::now())?;
     }
 
@@ -273,10 +347,10 @@ pub fn run(args: RunArgs) -> Result<bool> {
         }
     }
 
-    let flaky_fails = args.fail_on_flaky && summary.flaky > 0;
+    let flaky_fails = fail_on_flaky && summary.flaky > 0;
     if flaky_fails {
         eprintln!(
-            "error: {} flaky test(s), and --fail-on-flaky is set",
+            "error: {} flaky test(s), and fail-on-flaky is set",
             summary.flaky
         );
     }
@@ -328,5 +402,91 @@ mod tests {
         let (cargo, tests) = parse(&["--workspace"]).split();
         assert_eq!(cargo, ["--workspace"]);
         assert!(tests.is_empty());
+    }
+
+    fn config(json: &str) -> agito::config::RunConfig {
+        serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn the_run_section_fills_in_what_the_options_leave_out() {
+        let run = config(
+            r#"{ "cargoArgs": ["--workspace"], "filter": ["checkout"], "skip": ["slow"],
+                 "workers": 3, "retries": 2, "failOnFlaky": true, "quarantine": "q.txt",
+                 "flakyHistory": "flaky.json", "reporters": ["junit:r.xml", "html:r.html"] }"#,
+        );
+        let r = resolve(&parse(&[]), &run).unwrap();
+        assert_eq!(r.cargo_args, ["--workspace"]);
+        assert_eq!(r.filters.patterns, ["checkout"]);
+        assert_eq!(r.filters.skip, ["slow"]);
+        assert_eq!(r.test_threads, Some(3));
+        assert_eq!(r.retries, 2);
+        assert!(r.fail_on_flaky);
+        assert_eq!(r.quarantine, Some(PathBuf::from("q.txt")));
+        assert_eq!(r.flaky_history, Some(PathBuf::from("flaky.json")));
+        assert_eq!(
+            r.reporters,
+            [
+                Reporter::Junit("r.xml".into()),
+                Reporter::Html("r.html".into())
+            ]
+        );
+
+        let r = resolve(
+            &parse(&[
+                "--workers",
+                "auto",
+                "--retries",
+                "0",
+                "--quarantine",
+                "other.txt",
+                "--reporter",
+                "junit:mine.xml",
+                "-p",
+                "app",
+                "--",
+                "login",
+            ]),
+            &run,
+        )
+        .unwrap();
+        assert_eq!(r.cargo_args, ["-p", "app"]);
+        assert_eq!(r.filters.patterns, ["login"]);
+        assert_eq!(
+            r.filters.skip,
+            ["slow"],
+            "skips are kept when none are given"
+        );
+        assert_eq!(r.test_threads, None);
+        assert_eq!(r.retries, 0);
+        assert_eq!(r.quarantine, Some(PathBuf::from("other.txt")));
+        assert_eq!(r.reporters, [Reporter::Junit("mine.xml".into())]);
+
+        let r = resolve(&parse(&["--", "--skip", "flaky"]), &run).unwrap();
+        assert_eq!(r.filters.patterns, ["checkout"]);
+        assert_eq!(r.filters.skip, ["flaky"]);
+    }
+
+    #[test]
+    fn without_a_run_section_the_defaults_hold() {
+        let r = resolve(&parse(&[]), &config("{}")).unwrap();
+        assert!(r.cargo_args.is_empty() && r.filters == Filters::default());
+        assert_eq!(
+            (r.test_threads, r.retries, r.fail_on_flaky),
+            (None, 0, false)
+        );
+        assert!(r.quarantine.is_none() && r.flaky_history.is_none() && r.reporters.is_empty());
+    }
+
+    #[test]
+    fn bad_run_settings_name_the_config() {
+        let err = resolve(&parse(&[]), &config(r#"{ "workers": 0 }"#)).unwrap_err();
+        assert!(err.to_string().contains("run.workers"), "{err}");
+        let err = resolve(&parse(&[]), &config(r#"{ "workers": "many" }"#)).unwrap_err();
+        assert!(err.to_string().contains("'many'"), "{err}");
+        let err = resolve(&parse(&[]), &config(r#"{ "reporters": ["xml:x"] }"#)).unwrap_err();
+        assert!(err.to_string().contains("run.reporters"), "{err}");
+        let err = resolve(&parse(&["--workers", "-1"]), &config("{}")).unwrap_err();
+        assert!(err.to_string().starts_with("--workers"), "{err}");
     }
 }

@@ -11,6 +11,10 @@
   `..Default::default()`, as the docs do, is unaffected.
 
 ### Added
+- `agito run` settings in `agito.config.json`: the `run` section sets cargo arguments, test
+  name filters and skips, workers, retries, `failOnFlaky`, the quarantine file, the flaky
+  history and the reports. Options on the command line override them, and a list given there
+  replaces the configured one.
 - Coverage across a test run: `agito run --coverage` counts code coverage in every
   `#[agito::test]`, adds the tests up, prints each file and the totals, and fails the run when
   a threshold from the `coverage` section of `agito.config.json` is missed.
