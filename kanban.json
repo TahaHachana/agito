@@ -2,7 +2,7 @@
   "version": 18,
   "metadata": {
     "instance_id": "5e6cd665-dfc8-4f12-b571-c78a75b4f284",
-    "saved_at": "2026-12-06T11:30:00.944572657Z",
+    "saved_at": "2026-12-06T12:02:09.495685745Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -54,15 +54,15 @@
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 2,
+        "card_number": 3,
         "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
         "completed_at": null,
-        "created_at": "2026-12-03T07:04:07.592848572Z",
-        "description": "Phase 7's remaining leftover: let `agito run` read its settings (filters, workers, retries, reports, etc.) from `agito.config.json`. Small; fits alongside coverage increment B.",
+        "created_at": "2026-12-03T07:04:07.604095993Z",
+        "description": "Still on 0.3.0. CHANGELOG's Unreleased section has storage state, accessibility audits, the MCP server, performance, tracing, video and coverage collection, plus breaking changes. Natural cut after phase 6 is finished. Not in the roadmap; suggested.\n\nRelease via scripts/publish.sh.",
         "due_date": null,
-        "id": "1b822cb6-8d5d-4fde-bfa6-adb9909fdbc7",
+        "id": "03332ad4-df2e-4d1d-bb11-d63a11572cf5",
         "labels": [
-          "phase-7"
+          "release"
         ],
         "points": null,
         "position": 0,
@@ -71,8 +71,8 @@
         "sprint_id": null,
         "sprint_logs": [],
         "status": "InProgress",
-        "title": "`agito run` settings in agito.config.json",
-        "updated_at": "2026-12-06T11:30:00.944457877Z"
+        "title": "Release 0.4.0",
+        "updated_at": "2026-12-06T12:02:09.495645827Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -98,6 +98,28 @@
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 2,
+        "column_id": "4b98d97a-1607-4aea-b64c-8657dcb4ffda",
+        "completed_at": "2026-12-06T12:01:57.276988997Z",
+        "created_at": "2026-12-03T07:04:07.592848572Z",
+        "description": "Phase 7's remaining leftover: let `agito run` read its settings (filters, workers, retries, reports, etc.) from `agito.config.json`. Small; fits alongside coverage increment B.",
+        "due_date": null,
+        "id": "1b822cb6-8d5d-4fde-bfa6-adb9909fdbc7",
+        "labels": [
+          "phase-7"
+        ],
+        "points": null,
+        "position": 1,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Done",
+        "title": "`agito run` settings in agito.config.json",
+        "updated_at": "2026-12-06T12:01:57.276988889Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
         "card_number": 5,
         "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
         "completed_at": null,
@@ -117,28 +139,6 @@
         "status": "Todo",
         "title": "MCP `generate_pom` tool",
         "updated_at": "2026-12-03T07:04:07.625270516Z"
-      },
-      {
-        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 3,
-        "column_id": "d51fe594-a967-4525-8430-cfecb05b42b1",
-        "completed_at": null,
-        "created_at": "2026-12-03T07:04:07.604095993Z",
-        "description": "Still on 0.3.0. CHANGELOG's Unreleased section has storage state, accessibility audits, the MCP server, performance, tracing, video and coverage collection, plus breaking changes. Natural cut after phase 6 is finished. Not in the roadmap; suggested.\n\nRelease via scripts/publish.sh.",
-        "due_date": null,
-        "id": "03332ad4-df2e-4d1d-bb11-d63a11572cf5",
-        "labels": [
-          "release"
-        ],
-        "points": null,
-        "position": 2,
-        "prefix": "task",
-        "priority": "Medium",
-        "sprint_id": null,
-        "sprint_logs": [],
-        "status": "Todo",
-        "title": "Release 0.4.0",
-        "updated_at": "2026-12-03T07:04:07.604095993Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
