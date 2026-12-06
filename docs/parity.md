@@ -13,7 +13,7 @@ run real browser tests.
 | 4 | `expect` assertions, `#[agito::test]` harness, samples | MVP done (see gaps) |
 | 5 | Firefox / WebDriver BiDi | Deferred until there is demand ([why](roadmap.md#phase-5-firefox--webdriver-bidi-deferred)) |
 | 6 | Accessibility, performance, coverage, tracing, video | Done |
-| 7 | CLI (`agito`) | Done; `run` settings in `agito.config.json` left |
+| 7 | CLI (`agito`) | Done |
 | 8 | Recorder, codegen, check-selectors | Not started |
 | 9 | MCP server | Done, but for `generate_pom`, which waits for phase 8 |
 | 10 | Visual runner | Not started |
@@ -185,6 +185,8 @@ run real browser tests.
   - The console report is always shown; `--reporter` adds JUnit or HTML files. JUnit has a
     `<testsuite>` per binary, and the shard in `agito.shard.*` properties.
   - A crashed binary's unreported tests are re-run alone to find the one that crashed.
+  - Its settings come from the `run` section of `agito.config.json`, which the options
+    override; a list on the command line replaces the configured one.
   - Under plain `cargo test`, a quarantined `#[agito::test]` that fails prints a warning and
     passes.
 - Accessibility audits:

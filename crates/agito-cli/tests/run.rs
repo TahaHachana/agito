@@ -163,7 +163,63 @@ fn quarantine_and_skip_let_a_run_pass_and_flaky_tests_can_fail_it() {
         &["--retries", "1", "--fail-on-flaky", "--", "flaky"],
     );
     assert!(!output.status.success(), "{stdout}");
-    assert!(String::from_utf8_lossy(&output.stderr).contains("--fail-on-flaky"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("fail-on-flaky is set"));
+    std::fs::remove_dir_all(state).unwrap();
+}
+
+#[test]
+fn run_settings_come_from_the_config_and_options_override_them() {
+    let state = scratch("config");
+    std::fs::write(state.join("quarantine.txt"), "run-fixture::tests::fails\n").unwrap();
+    std::fs::write(
+        state.join("agito.config.json"),
+        r#"{ "run": { "filter": ["tests::"], "skip": ["prints", "flaky"], "workers": 1,
+             "quarantine": "quarantine.txt", "reporters": ["junit:out/junit.xml"] } }"#,
+    )
+    .unwrap();
+
+    let (output, stdout) = run_in(Some(&state), &state, &[], &[]);
+    assert!(output.status.success(), "{stdout}");
+    assert_eq!(labelled(&stdout, "QUAR"), ["run-fixture::tests::fails"]);
+    assert!(!stdout.contains("prints"), "{stdout}");
+    let junit = std::fs::read_to_string(state.join("out/junit.xml")).unwrap();
+    assert!(junit.contains("fails"), "{junit}");
+
+    // Options win: --retries and --fail-on-flaky over the config, and a pattern after `--`
+    // replaces run.filter while run.skip still applies.
+    std::fs::write(
+        state.join("agito.config.json"),
+        r#"{ "run": { "filter": ["nothing-matches-this"], "retries": 1, "failOnFlaky": true } }"#,
+    )
+    .unwrap();
+    let (output, stdout) = run_in(Some(&state), &state, &["--", "flaky"], &[]);
+    assert!(!output.status.success(), "flaky fails the run: {stdout}");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("fail-on-flaky is set"));
+    // With a fresh marker, the flaky test fails again, and without a retry that stands.
+    let fresh = scratch("config-fresh");
+    let (output, stdout) = run_in(
+        Some(&state),
+        &fresh,
+        &["--retries", "0", "--", "flaky"],
+        &[],
+    );
+    assert!(
+        !output.status.success(),
+        "no retry, so the failure stands: {stdout}"
+    );
+    assert_eq!(labelled(&stdout, "FAIL"), ["run-fixture::tests::flaky"]);
+    assert!(!String::from_utf8_lossy(&output.stderr).contains("fail-on-flaky is set"));
+    std::fs::remove_dir_all(fresh).unwrap();
+
+    // A bad setting is an error that names it.
+    std::fs::write(
+        state.join("agito.config.json"),
+        r#"{ "run": { "workers": "lots" } }"#,
+    )
+    .unwrap();
+    let (output, _) = run_in(Some(&state), &state, &[], &[]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("run.workers"));
     std::fs::remove_dir_all(state).unwrap();
 }
 

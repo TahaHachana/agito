@@ -52,6 +52,9 @@ agito run [OPTIONS] [CARGO_ARGS]... [-- TEST_ARGS...]
 `--manifest-path` and so on. `TEST_ARGS`, after `--`, select tests: name patterns,
 `--exact`, `--skip PATTERN`, `--ignored` and `--include-ignored`.
 
+The [`run` section](configuration.md#run) of `agito.config.json` sets defaults for these, which
+the options override.
+
 It exits with status 0 when every test that is not quarantined passed, and coverage, when
 counted, met its thresholds.
 
