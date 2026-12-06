@@ -14,7 +14,7 @@ Plugin traits are async traits, so a plugin crate needs
 
 ```toml
 [dependencies]
-agito = "0.3"
+agito = "0.4"
 async-trait = "0.1"
 serde_json = "1"
 ```

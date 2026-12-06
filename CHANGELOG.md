@@ -1,14 +1,25 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-06)
+
+The first release of the MCP server (`agito-mcp`, run as `agito mcp`), with accessibility
+audits, performance metrics, tracing, video and code coverage, and `agito run` settings in
+`agito.config.json`.
 
 ### Breaking changes
+
+Found with `cargo semver-checks` against 0.3.0. Each is a new public field, so only code
+that builds these structs with an exhaustive literal breaks; code that ends with
+`..Default::default()`, as the docs do, is unaffected.
+
 - `plugin::ActionResult` has a new field, `target`: the locator the action acted on.
-- `harness::TestOptions` has a new field, `perf_budget`.
+- `harness::TestOptions` has a new field, `perf_budget`, and `harness::TestRecord` has new
+  fields, `trace` and `accessibility`.
 - `ContextOptions` has new fields, `storage_state`, `accessibility`, `record_video` and
-  `coverage`, and `LaunchOptions`
-  and `ConnectOptions` have a new field, `protocol_log`. Code that builds them with
-  `..Default::default()`, as the docs do, is unaffected.
+  `coverage`, and `LaunchOptions` and `ConnectOptions` have a new field, `protocol_log`.
+- `config::Config` has new sections, `accessibility`, `performance`, `coverage` and `run`;
+  `config::LaunchConfig` has `protocol_log`, and `config::FailureConfig` has `trace` and
+  `trace_path`.
 
 ### Added
 - `agito run` settings in `agito.config.json`: the `run` section sets cargo arguments, test

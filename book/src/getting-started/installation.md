@@ -6,7 +6,7 @@ Browser tests usually live in a crate's `tests/` directory, so agito is a dev-de
 
 ```toml
 [dev-dependencies]
-agito = "0.3"
+agito = "0.4"
 ```
 
 agito needs a recent stable Rust (the minimum is the `rust-version` in its `Cargo.toml`) and

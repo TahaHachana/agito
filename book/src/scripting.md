@@ -11,7 +11,7 @@ Its dependencies are agito and tokio:
 
 ```toml
 [dependencies]
-agito = "0.3"
+agito = "0.4"
 tokio = { version = "1", features = ["full"] }
 ```
 

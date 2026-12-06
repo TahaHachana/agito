@@ -125,7 +125,9 @@ planned. That way the attribute can be used as `#[agito::test]`.
 | 10 | Visual runner | Not started |
 
 Releases: 0.1.0 covered phases 0-4 (MVP); 0.2.0 added iframes and network; 0.3.0 added
-popups, uploads and downloads, the CLI (phase 7), the protocol update and the book.
+popups, uploads and downloads, the CLI (phase 7), the protocol update and the book; 0.4.0
+added the MCP server (phase 9), phase 6's audits and artifacts, and `agito run` settings in
+`agito.config.json`.
 
 ### Order of work
 
