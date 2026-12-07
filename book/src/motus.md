@@ -17,7 +17,9 @@ API) and most of its names, written as Rust rather than translated line by line.
 | MSTest, NUnit and xUnit adapters | Plain `cargo test` |
 | `IPlugin`, `ISelectorStrategy`, `ILifecycleHook`, `[MotusPlugin]` | `Plugin`, `SelectorStrategy`, `LifecycleHook`, `#[agito::plugin]` |
 | `motus.config.json`, `MOTUS_*` | `agito.config.json`, `AGITO_*` |
-| `motus install`, `run`, `shard merge`, `screenshot`, `pdf` | `agito install`, `run`, `shard merge`, `screenshot`, `pdf` |
+| `motus install`, `run`, `shard merge`, `screenshot`, `pdf`, `mcp`, `record` | `agito install`, `run`, `shard merge`, `screenshot`, `pdf`, `mcp`, `record` |
+| `motus record --framework mstest` (C#) | `agito record` (an `#[agito::test]` function in Rust) |
+| `page.ExposeBindingAsync(name, callback)` | `page.expose_function(name, f)`, which also returns `f`'s result to the page |
 | `motus update-protocol` | `cargo xtask update-protocol`, in agito's own repository |
 
 Motus's Roslyn analyzers are not ported: Rust covers the important ones. An unawaited future
@@ -40,6 +42,10 @@ The ones most likely to matter:
 - **`agito run` runs the test binaries cargo builds,** so it reports plain `#[test]`s too, and
   re-runs a single failed test. Its `--retries` is Motus's `flake` retry policy; the
   `transient` policy is what the test harness always does.
+- **`agito record`** works out each selector when the mouse button goes down, so clicks on
+  links and submit buttons are recorded with their element; Motus often recorded a TODO, or
+  an element on the next page. It writes navigations that follow a click as comments, and
+  sets up dialog answers before the actions that open them.
 - **`agito install --revision`** takes a version, a milestone, a revision or a channel, and
   installs on Linux Arm too.
 
@@ -47,11 +53,9 @@ The ones most likely to matter:
 
 - **Firefox.** Motus drives it over WebDriver BiDi, but with large gaps of its own (no role
   locators, frames or MCP snapshots), so agito puts it off until there is demand.
-- **Coverage across a test run:** coverage in `agito.config.json` and the harness, and
-  `agito run`'s coverage reports (console, HTML, Cobertura). Coverage itself is ported, as
-  `page.start_coverage` / `stop_coverage`.
-- **The recorder, page-object generator and selector checker,** and the **visual runner.**
-- Smaller gaps: exposed bindings, permissions and geolocation, and touch input.
+- **The page-object generator (`motus codegen`) and selector checker
+  (`motus check-selectors`),** and the **visual runner.** The recorder is ported.
+- Smaller gaps: permissions and geolocation, and touch input.
 
 The [roadmap](https://github.com/TahaHachana/agito/blob/main/docs/roadmap.md) has the order of
 work.

@@ -26,6 +26,7 @@
 - [Frames and popups](writing/frames-and-popups.md)
 - [Files and dialogs](writing/files-and-dialogs.md)
 - [Page objects](writing/page-objects.md)
+- [Recording a test](writing/recording.md)
 - [Flaky tests](writing/flaky-tests.md)
 - [Tracing](writing/tracing.md)
 - [Video](writing/video.md)

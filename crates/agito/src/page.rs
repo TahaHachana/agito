@@ -214,6 +214,16 @@ impl std::fmt::Debug for Dialog {
     }
 }
 
+/// How a JavaScript dialog was answered, by agito or by a person. See
+/// [`Page::on_dialog_closed`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DialogOutcome {
+    /// Whether the dialog was accepted rather than dismissed.
+    pub accepted: bool,
+    /// What a prompt was answered with (empty for other dialogs).
+    pub user_input: String,
+}
+
 impl Dialog {
     /// Accepts the dialog, answering a prompt with `prompt_text`.
     pub async fn accept(&self, prompt_text: Option<&str>) -> Result<()> {
@@ -245,6 +255,9 @@ type ErrorHandler = Arc<dyn Fn(&str) + Send + Sync>;
 type PageHandler = Arc<dyn Fn(&Page) + Send + Sync>;
 type FileChooserHandler = Arc<dyn Fn(FileChooser) -> BoxFuture + Send + Sync>;
 type DownloadHandler = Arc<dyn Fn(&Download) + Send + Sync>;
+type FrameHandler = Arc<dyn Fn(&Frame) + Send + Sync>;
+type DialogClosedHandler = Arc<dyn Fn(&DialogOutcome) + Send + Sync>;
+type CloseHandler = Arc<dyn Fn() + Send + Sync>;
 type RequestHandler = Arc<dyn Fn(&Request) + Send + Sync>;
 type ResponseHandler = Arc<dyn Fn(&Response) + Send + Sync>;
 
@@ -398,6 +411,11 @@ pub(crate) struct PageInner {
     popup_handlers: Mutex<Vec<PageHandler>>,
     file_chooser_handlers: Mutex<Vec<FileChooserHandler>>,
     download_handlers: Mutex<Vec<DownloadHandler>>,
+    navigated_handlers: Mutex<Vec<FrameHandler>>,
+    dialog_closed_handlers: Mutex<Vec<DialogClosedHandler>>,
+    close_handlers: Mutex<Vec<CloseHandler>>,
+    /// Functions exposed to this page alone; the context's are looked up after them.
+    pub(crate) bindings: crate::bindings::Bindings,
     /// Where in-memory uploads are written; removed with the page.
     upload_dir: Mutex<Option<std::path::PathBuf>>,
     opener: Option<Weak<PageInner>>,
@@ -422,6 +440,10 @@ impl PageInner {
             return;
         }
         let _ = self.events.send(PageEvent::Closed);
+        let handlers = std::mem::take(&mut *self.close_handlers.lock().unwrap());
+        for handler in handlers {
+            handler();
+        }
         self.session.cleanup_subscriptions();
         let children: Vec<_> = self.state.lock().unwrap().child_sessions.drain().collect();
         for (id, child) in children {
@@ -498,6 +520,8 @@ const PAGE_EVENTS: &[&str] = &[
     "Page.frameNavigated",
     "Page.navigatedWithinDocument",
     "Page.javascriptDialogOpening",
+    "Page.javascriptDialogClosed",
+    "Runtime.bindingCalled",
     "Runtime.executionContextCreated",
     "Runtime.executionContextDestroyed",
     "Runtime.executionContextsCleared",
@@ -546,6 +570,10 @@ impl Page {
             popup_handlers: Mutex::new(Vec::new()),
             file_chooser_handlers: Mutex::new(Vec::new()),
             download_handlers: Mutex::new(Vec::new()),
+            navigated_handlers: Mutex::new(Vec::new()),
+            dialog_closed_handlers: Mutex::new(Vec::new()),
+            close_handlers: Mutex::new(Vec::new()),
+            bindings: Default::default(),
             upload_dir: Mutex::new(None),
             opener: opener.map(|o| Arc::downgrade(&o.inner)),
             network: Mutex::new(NetworkState::default()),
@@ -659,6 +687,26 @@ impl Page {
                     headers: serde_json::to_value(&options.extra_http_headers).unwrap(),
                 },
             ));
+        }
+        // Exposed functions come before the init scripts, which may call them.
+        let exposed = page.inner.context.inner.bindings.names();
+        if !exposed.is_empty() {
+            batch.push(step(
+                s,
+                runtime::AddBindingParams {
+                    name: crate::bindings::BINDING.to_owned(),
+                    ..Default::default()
+                },
+            ));
+            for name in &exposed {
+                batch.push(step(
+                    s,
+                    cdp_page::AddScriptToEvaluateOnNewDocumentParams {
+                        source: crate::bindings::script(name),
+                        ..Default::default()
+                    },
+                ));
+            }
         }
         for script in scripts {
             batch.push(step(
@@ -1140,6 +1188,82 @@ impl Page {
             .lock()
             .unwrap()
             .push(Arc::new(move |d| Box::pin(handler(d))));
+    }
+
+    /// Calls `handler` once a JavaScript dialog is closed, with how it was answered: by an
+    /// [`on_dialog`](Self::on_dialog) handler, by agito's automatic dismissal, or by a person
+    /// in a headed browser.
+    pub fn on_dialog_closed(&self, handler: impl Fn(&DialogOutcome) + Send + Sync + 'static) {
+        self.inner
+            .dialog_closed_handlers
+            .lock()
+            .unwrap()
+            .push(Arc::new(handler));
+    }
+
+    /// Calls `handler` each time a frame of this page commits a new document, the main frame
+    /// included. Navigations within a document (`history.pushState`, anchors) do not count.
+    pub fn on_frame_navigated(&self, handler: impl Fn(&Frame) + Send + Sync + 'static) {
+        self.inner
+            .navigated_handlers
+            .lock()
+            .unwrap()
+            .push(Arc::new(handler));
+    }
+
+    /// Calls `handler` once the page is closed, by agito, by the page itself or by a person.
+    /// A handler added after the page closed is never called.
+    pub fn on_close(&self, handler: impl Fn() + Send + Sync + 'static) {
+        self.inner
+            .close_handlers
+            .lock()
+            .unwrap()
+            .push(Arc::new(handler));
+    }
+
+    /// Makes `window[name]` in this page call `function`. The page's call returns a promise
+    /// that resolves with the function's result, or rejects with its error message.
+    /// Arguments arrive as JSON: values JSON cannot carry become `null`.
+    ///
+    /// The function is available in every document the page loads from now on, and in the
+    /// current one. It is called in the order the page makes its calls; the futures it
+    /// returns run concurrently. Fails if `name` is already exposed on the page or its
+    /// context. Out-of-process iframes do not get it.
+    ///
+    /// ```no_run
+    /// # async fn example(page: agito::Page) -> agito::Result<()> {
+    /// page.expose_function("sum", |args| async move {
+    ///     let total: f64 = args.iter().filter_map(|a| a.as_f64()).sum();
+    ///     Ok(total.into())
+    /// }).await?;
+    /// let total: f64 = page.evaluate("window.sum(1, 2, 3)").await?;
+    /// # Ok(()) }
+    /// ```
+    pub async fn expose_function<F, Fut>(&self, name: &str, function: F) -> Result<()>
+    where
+        F: Fn(Vec<Value>) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<Value>> + Send + 'static,
+    {
+        if self.inner.context.inner.bindings.contains(name) {
+            return Err(crate::bindings::already_exposed(name));
+        }
+        self.inner
+            .bindings
+            .add(name, crate::bindings::boxed(function))?;
+        self.install_binding(name).await
+    }
+
+    /// Installs an exposed function's binding and script, for documents to come and the
+    /// current one.
+    pub(crate) async fn install_binding(&self, name: &str) -> Result<()> {
+        crate::bindings::install(&self.inner.session, &[name.to_owned()]).await?;
+        // The current document has no init script run; define the function in it now. A page
+        // that is between documents gets it from the init script instead.
+        let _ = self
+            .main_frame()
+            .evaluate::<Value>(&crate::bindings::script(name))
+            .await;
+        Ok(())
     }
 
     /// Closes the page.
@@ -1958,6 +2082,13 @@ async fn event_pump(
                     // The session that commits a frame's document is the one that owns it.
                     data.session_id = child.clone();
                 }
+                let handlers = inner.navigated_handlers.lock().unwrap().clone();
+                if !handlers.is_empty() {
+                    let frame = Frame::new(Page::from_inner(inner.clone()), f.id.clone());
+                    for handler in handlers {
+                        handler(&frame);
+                    }
+                }
                 let _ = inner.events.send(PageEvent::Navigated {
                     frame_id: f.id,
                     url: f.url,
@@ -2221,6 +2352,43 @@ async fn event_pump(
                     for handler in handlers {
                         tokio::spawn(handler(dialog.clone()));
                     }
+                }
+            }
+            "Page.javascriptDialogClosed" => {
+                let Ok(e) = serde_json::from_value::<cdp_page::JavascriptDialogClosedEvent>(params)
+                else {
+                    continue;
+                };
+                let outcome = DialogOutcome {
+                    accepted: e.result,
+                    user_input: e.user_input,
+                };
+                let handlers = inner.dialog_closed_handlers.lock().unwrap().clone();
+                for handler in handlers {
+                    handler(&outcome);
+                }
+            }
+            "Runtime.bindingCalled" => {
+                let Ok(e) = serde_json::from_value::<runtime::BindingCalledEvent>(params) else {
+                    continue;
+                };
+                if e.name != crate::bindings::BINDING {
+                    continue;
+                }
+                let Some(call) = crate::bindings::Call::parse(&e.payload) else {
+                    continue;
+                };
+                let function = inner
+                    .bindings
+                    .get(&call.name)
+                    .or_else(|| inner.context.inner.bindings.get(&call.name));
+                if let Some(function) = function {
+                    crate::bindings::dispatch(
+                        session.clone(),
+                        e.execution_context_id,
+                        call,
+                        function,
+                    );
                 }
             }
             "Page.fileChooserOpened" => {

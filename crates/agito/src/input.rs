@@ -359,6 +359,12 @@ static KEYS: LazyLock<HashMap<&'static str, KeyDef>> = LazyLock::new(|| {
     by_name
 });
 
+/// Whether [`Keyboard::press`] knows `key`, a single key name such as `Enter`, `a` or
+/// `ArrowLeft` (not a chord).
+pub fn is_known_key(key: &str) -> bool {
+    KEYS.contains_key(key)
+}
+
 fn resolve_key(key: &str) -> Result<KeyDef> {
     KEYS.get(key)
         .cloned()

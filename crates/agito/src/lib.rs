@@ -59,6 +59,7 @@
 #![warn(missing_docs)]
 
 pub mod accessibility;
+mod bindings;
 pub mod browser;
 pub mod config;
 pub mod context;
@@ -99,8 +100,8 @@ pub use launch::{BrowserChannel, ConnectOptions, LaunchOptions, connect, launch}
 pub use locator::{ElementState, Locator};
 pub use network::{ContinueOptions, FulfillOptions, Request, Route, RouteId};
 pub use page::{
-    ConsoleMessage, Dialog, ImageFormat, NavigateOptions, Page, PdfOptions, Response,
-    ScreenshotOptions, UrlMatcher, WaitUntil,
+    ConsoleMessage, Dialog, DialogOutcome, ImageFormat, NavigateOptions, Page, PdfOptions,
+    Response, ScreenshotOptions, UrlMatcher, WaitUntil,
 };
 pub use tracing_recorder::TracingOptions;
 
