@@ -38,6 +38,7 @@ version = "0.4.0"
 dependencies = [
  "agito",
  "agito-mcp",
+ "agito-recorder",
  "anyhow",
  "base64",
  "clap",
@@ -84,14 +85,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "agito-recorder"
+version = "0.4.0"
+dependencies = [
+ "agito",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+]
+
+[[package]]
 name = "agito-samples"
 version = "0.0.0"
 dependencies = [
  "agito",
+ "agito-recorder",
  "async-trait",
  "base64",
  "regex",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]

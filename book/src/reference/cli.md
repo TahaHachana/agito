@@ -119,8 +119,30 @@ browser. Its options are listed in [Driving a browser from an AI agent](../mcp.m
 claude mcp add agito -- agito mcp
 ```
 
+## agito record
+
+Opens a browser window, records what you do in it, and writes an `#[agito::test]` function,
+with a selector manifest next to it. See [Recording a test](../writing/recording.md).
+
+```sh
+agito record [--url URL] [-o PATH] [--test-name NAME]
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--url URL` | | The page to start on: a URL, a local HTML file, or a host name. Without it the window opens blank. |
+| `-o, --output PATH` | `recorded_test.rs` | Where to write the test. The manifest goes next to it, as `<name>.selectors.json`. |
+| `--force` | | Overwrite the output and its manifest if they exist |
+| `--test-name NAME` | `recorded_scenario` | The generated function's name |
+| `--preserve-timing` | | Wait between steps as long as you did |
+| `--connect ENDPOINT` | | Record in a running browser (`ws://...` or `http://host:port`), in its own profile and logins, instead of launching one |
+| `--width N` | 1280 | The viewport width |
+| `--height N` | 720 | The viewport height |
+
+Press Enter in the terminal, close the window, or press Ctrl+C to stop recording.
+
 ## Browser selection
 
-`agito screenshot`, `agito pdf` and `agito mcp` launch a browser the way tests do: from
+`agito screenshot`, `agito pdf`, `agito mcp` and `agito record` launch a browser the way tests do: from
 [`agito.config.json`](configuration.md) and `AGITO_*` variables, then the browser `agito
 install` installed, then Chrome, Edge or Chromium.

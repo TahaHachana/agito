@@ -47,6 +47,13 @@ handler before the action that opens it:
 A `Dialog` has its `kind`, `message` and `default_prompt`. `accept(Some(text))` answers a
 prompt; `dismiss()` cancels.
 
+`on_dialog_closed` is told how each dialog was answered, whoever answered it: a handler,
+agito's automatic dismissal, or a person in a headed browser.
+
+```rust,ignore
+page.on_dialog_closed(|outcome| println!("accepted: {}, typed: {}", outcome.accepted, outcome.user_input));
+```
+
 ## Console messages and page errors
 
 ```rust,ignore

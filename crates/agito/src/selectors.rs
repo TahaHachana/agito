@@ -233,6 +233,17 @@ impl SelectorStrategy for TextStrategy {
         eval_to_handles(frame, &js).await
     }
     async fn generate(&self, element: &ElementHandle) -> Result<Option<String>> {
+        // A form control's text is not what a person sees: a select's is its options run
+        // together, a textarea's its initial value.
+        let control: bool = element
+            .evaluate(
+                "function() { return ['SELECT', 'TEXTAREA', 'INPUT'].includes(this.tagName); }",
+                &[],
+            )
+            .await?;
+        if control {
+            return Ok(None);
+        }
         let text = element.text_content().await?.unwrap_or_default();
         let trimmed = text.trim();
         Ok((!trimmed.is_empty() && text.len() <= 100).then(|| format!("text={trimmed}")))

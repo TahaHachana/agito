@@ -225,6 +225,8 @@ pub(crate) struct ContextInner {
     pub accessibility_found: Arc<Mutex<Vec<crate::accessibility::Violation>>>,
     plugin_host: PluginHost,
     pub init_scripts: Mutex<Vec<String>>,
+    /// Functions exposed to every page of the context.
+    pub(crate) bindings: crate::bindings::Bindings,
     pub routes: Mutex<Vec<crate::network::RouteEntry>>,
     pages: Mutex<Vec<Weak<PageInner>>>,
     closed: AtomicBool,
@@ -312,6 +314,7 @@ impl BrowserContext {
             accessibility_found,
             plugin_host: host,
             init_scripts: Mutex::new(Vec::new()),
+            bindings: Default::default(),
             routes: Mutex::new(Vec::new()),
             pages: Mutex::new(Vec::new()),
             closed: AtomicBool::new(false),
@@ -585,6 +588,33 @@ impl BrowserContext {
             page.add_init_script(script.clone()).await?;
         }
         Ok(())
+    }
+
+    /// Makes `window[name]` call `function` in every page of this context, current and
+    /// future. See [`Page::expose_function`]. Fails if `name` is already exposed on the
+    /// context or on one of its pages.
+    pub async fn expose_function<F, Fut>(&self, name: &str, function: F) -> Result<()>
+    where
+        F: Fn(Vec<serde_json::Value>) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = Result<serde_json::Value>> + Send + 'static,
+    {
+        let pages = self.pages();
+        if pages.iter().any(|p| p.inner.bindings.contains(name)) {
+            return Err(crate::bindings::already_exposed(name));
+        }
+        self.inner
+            .bindings
+            .add(name, crate::bindings::boxed(function))?;
+        for page in pages {
+            page.install_binding(name).await?;
+        }
+        Ok(())
+    }
+
+    /// The selector strategies this context resolves selectors with: the built-in ones and
+    /// those plugins registered.
+    pub fn selectors(&self) -> SelectorRegistry {
+        self.inner.selectors.clone()
     }
 
     /// Intercepts matching requests from every page in this context, current and future.

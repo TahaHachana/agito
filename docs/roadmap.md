@@ -96,14 +96,17 @@ crates/
   agito/            the engine: transport, launch, browser/context/page/frame, locator,
                     selectors, input, network, files, plugins, expect, config, harness
   agito-macros/     #[agito::test], #[agito::plugin]
-  agito-cli/        the `agito` binary: install, screenshot, pdf, run, shard merge
+  agito-mcp/        the MCP server behind `agito mcp`
+  agito-recorder/   recording: action capture, selector inference, test emission, manifests
+  agito-cli/        the `agito` binary: install, screenshot, pdf, run, shard merge, mcp,
+                    record
 samples/
   agito-samples/    page objects and tests ported from Motus.Samples
 xtask/              cargo xtask codegen [--check], cargo xtask update-protocol
 scripts/publish.sh  release: checks, package, publish in order, tag
 ```
 
-Planned crates: `agito-recorder`, `agito-mcp` and `agito-runner`.
+Planned crate: `agito-runner`, for the visual runner.
 
 The test harness lives in `agito::harness`, not in a separate `agito-test` crate as first
 planned. That way the attribute can be used as `#[agito::test]`.
@@ -120,7 +123,7 @@ planned. That way the attribute can be used as `#[agito::test]`.
 | 5 | Firefox over WebDriver BiDi | Deferred until there is demand |
 | 6 | Accessibility, performance, coverage, tracing, video | Done |
 | 7 | CLI | Done |
-| 8 | Recorder, codegen, check-selectors | Not started |
+| 8 | Recorder, codegen, check-selectors | In progress: the recorder (increment A) is done |
 | 9 | MCP server | Done, but for `generate_pom`, which waits for phase 8 |
 | 10 | Visual runner | Not started |
 
@@ -167,7 +170,17 @@ phase number:
      its console, HTML and Cobertura reports, and thresholds failing the run.
 
    Then phases 8 and 10.
-6. **Phase 5, Firefox,** when someone needs it.
+6. **Phase 8,** in increments:
+   - A, done: the `agito-recorder` crate. Action capture (the injected script, reporting
+     through `Page::expose_function`, and the input state machine), selector inference,
+     DOM fingerprints, Rust test emission and the selector manifest, and `agito record`.
+     The engine gained exposed functions and the `on_frame_navigated`, `on_dialog_closed`
+     and `on_close` events on the way.
+   - B: page analysis, the page-object emitter and `agito codegen`, then the MCP
+     `generate_pom` tool.
+   - C: `agito check-selectors`: find selector literals with `syn`, check them against live
+     pages, and repair them by span-based rewrites.
+7. **Phase 5, Firefox,** when someone needs it.
 
 Parked unless CI shows it: Chrome for Testing 158 sometimes crashes during a run (SIGTRAP,
 about once in 50-100 runs of the `browser` test binary). The harness relaunches the browser
@@ -177,8 +190,8 @@ and re-runs the affected tests, at about 10s per crash. What triggers it is not 
 
 The first four items are step 2 of the [order of work](#order-of-work).
 
-- **Context state:** exposed bindings, permissions, geolocation and HTTP credentials. Storage
-  state (to reuse a login) is done.
+- **Context state:** permissions, geolocation and HTTP credentials. Storage state (to reuse a
+  login) and exposed functions are done.
 - **Input:** touch, natural mouse motion, and the cursor overlay.
 - **Browser management:** a browser pool, a heartbeat that notices frozen browsers, and
   signal handlers.

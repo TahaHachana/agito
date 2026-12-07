@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `agito record` (in the new `agito-recorder` crate): opens a browser window, records what you
+  do in it, and writes an `#[agito::test]` function, with a `<name>.selectors.json` manifest
+  next to it listing each locator's line and a DOM fingerprint of its element. Clicks
+  (with their button, modifiers and double clicks), typing, key presses and shortcuts,
+  selections, checkboxes, scrolling, file choosers and the answers to dialogs are recorded.
+  Selectors come from the context's selector strategies in priority order, plugins'
+  included, and are written as `get_by_test_id`, `get_by_role` or `locator` calls. Options:
+  `--url`, `--output`, `--test-name`, `--preserve-timing`, `--connect`, `--width`,
+  `--height` and `--force`. The library (`Recorder`, `emit_test`, `infer_selector`,
+  `SelectorManifest`) is public for tools of your own.
+- `page.expose_function(name, f)` and `context.expose_function(name, f)`: `window[name](...)`
+  in the page calls a Rust function and resolves with what it returns.
+- Page events: `on_frame_navigated`, `on_dialog_closed` (with how the dialog was answered,
+  `DialogOutcome`) and `on_close`.
+- `BrowserContext::selectors()`, the selector strategies a context resolves with, and
+  `input::is_known_key`.
+
+### Changed
+- The `text=` strategy no longer generates selectors for `<select>`, `<textarea>` and
+  `<input>`, whose text is their options or initial value rather than what a person reads.
+
 ## 0.4.0 (2026-12-06)
 
 The first release of the MCP server (`agito-mcp`, run as `agito mcp`), with accessibility

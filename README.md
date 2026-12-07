@@ -165,6 +165,13 @@ agito screenshot example.com -o page.png --full-page --hide-banners
 agito pdf report.html -o report.pdf --background
 ```
 
+and records tests: `agito record` opens a browser window, watches what you do, and writes it
+as an `#[agito::test]` function.
+
+```bash
+agito record --url https://example.com -o tests/checkout.rs
+```
+
 ## Configuration
 
 Settings come from three places, each overriding the one before:
@@ -193,7 +200,9 @@ Variables: `AGITO_HEADLESS`, `AGITO_CHANNEL`, `AGITO_SLOWMO`, `AGITO_LAUNCH_TIME
 | Crate | What it holds |
 |---|---|
 | `crates/agito` | The engine: launcher, transport, browser/context/page, locators, input, selectors, plugins, `expect`, test harness |
-| `crates/agito-cli` | The `agito` command-line tool: `install`, `screenshot`, `pdf`, `run`, `shard merge` |
+| `crates/agito-cli` | The `agito` command-line tool: `install`, `screenshot`, `pdf`, `run`, `shard merge`, `mcp`, `record` |
+| `crates/agito-recorder` | Recording: action capture, selector inference, test emission and selector manifests |
+| `crates/agito-mcp` | The MCP server behind `agito mcp` |
 | `crates/agito-macros` | `#[agito::test]` and `#[agito::plugin]` |
 | `crates/agito-protocol` | CDP bindings generated from the vendored protocol JSON |
 | `book` | The agito book, published to GitHub Pages; its examples are tests in `samples/agito-samples` |

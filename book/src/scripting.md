@@ -71,6 +71,25 @@ Nothing is emulated on an adopted context's pages (viewport, user agent, locale 
 are left as the browser has them), its downloads are not redirected, and closing it lets go of
 it rather than closing anything.
 
+## Calling Rust from the page
+
+`expose_function` makes a Rust function callable from the page's JavaScript, as
+`window.name(...)`. The call returns a promise that resolves with what the function returns,
+or rejects with its error:
+
+```rust,ignore
+page.expose_function("sha256", |args| async move {
+    let text = args[0].as_str().unwrap_or_default().to_owned();
+    Ok(my_hash(&text).into())
+}).await?;
+let digest: String = page.evaluate("window.sha256('hello')").await?;
+```
+
+Arguments arrive as JSON values. The function is defined in the current document and in
+every document the page loads afterwards; `context.expose_function` defines it in every page
+of a context. Calls reach the function in the order the page made them. This is how
+[`agito record`](writing/recording.md) hears about the clicks and keystrokes in a page.
+
 ## From the command line
 
 For one-off captures there is no need to write code:

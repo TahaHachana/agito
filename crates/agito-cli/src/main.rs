@@ -3,6 +3,7 @@
 mod capture;
 mod install;
 mod mcp;
+mod record;
 mod run;
 
 use std::path::PathBuf;
@@ -36,6 +37,8 @@ enum Command {
     Mcp(mcp::McpArgs),
     /// Build and run the tests, with sharding, retries, quarantine and reports.
     Run(run::RunArgs),
+    /// Open a browser window and record what you do in it as an #[agito::test] function.
+    Record(record::RecordArgs),
     /// Work with the reports of a sharded run.
     Shard {
         #[command(subcommand)]
@@ -75,6 +78,7 @@ async fn main() -> ExitCode {
         Command::Screenshot(args) => capture::screenshot(args).await,
         Command::Pdf(args) => capture::pdf(args).await,
         Command::Mcp(args) => mcp::mcp(args).await,
+        Command::Record(args) => record::record(args).await,
         Command::Shard {
             command: ShardCommand::Merge(args),
         } => match run::merge::merge(args) {

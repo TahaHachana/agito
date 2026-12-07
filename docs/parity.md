@@ -65,12 +65,16 @@ run real browser tests.
 | `motus update-protocol` (`ProtocolUpdater`, `ProtocolDiffer`) | `cargo xtask update-protocol` |
 | `motus screenshot`, `motus pdf`, `BannerRemoval` | `agito screenshot`, `agito pdf`, `js/banners.js` |
 | `IDownload`, `IPage.Download` | `Download` (`path`, `save_as`, `failure`, `cancel`, `delete`, `progress`), `page.wait_for_download` / `on_download` |
+| `IPage.ExposeBindingAsync`, `IBrowserContext.ExposeBindingAsync` | `Page::expose_function`, `BrowserContext::expose_function` |
+| `Motus.Recorder`: `ActionCaptureEngine`, `RecorderScript`, `InputStateMachine`, `SelectorInferenceEngine`, `CodeEmitter`, the action records | `agito-recorder`: `Recorder`, `js/recorder.js`, `capture::InputStateMachine`, `infer_selector`, `emit_test`, `Action` / `ActionKind` / `RecordedAction` |
+| `DomFingerprintBuilder`, `DomFingerprint`, `SelectorManifest`, `SelectorManifestWriter` | `agito_recorder::Fingerprint`, `SelectorManifest`, `manifest_path_for` |
+| `motus record` | `agito record` |
 
 ## Known gaps in the MVP
 
 - **Not yet ported:**
   - From the page: touch input, natural mouse motion, the cursor overlay.
-  - Exposed bindings, permissions, geolocation, HTTP credentials.
+  - Permissions, geolocation, HTTP credentials.
   - Browser pool, heartbeat, and signal handlers.
   - The harness option `launch = fn`.
 - **Platforms:** Windows launches over a WebSocket port. The shared test browser is killed at
@@ -301,6 +305,48 @@ run real browser tests.
     keeps the final still moment.
   - The frame size comes from the first frame's JPEG rather than the requested size.
   - Closing a context waits for its videos to be finished.
+- Exposed functions return a value: the page's call resolves with what the Rust function
+  returns, or rejects with its error. Motus's bindings only delivered the call. Calls reach
+  their function in the order the page made them.
+- `Page::on_dialog_closed`, `on_frame_navigated` and `on_close` are agito's own events, which
+  the recorder needs; Motus's recorder used internal page events.
+
+- Recorder (`agito record`, phase 8 increment A):
+  - It writes an `#[agito::test]` function in Rust, not C# for MSTest, NUnit or xUnit, so
+    there is no `--framework`, `--class-name` or `--namespace`; `--test-name` names the
+    function. It refuses to overwrite its output without `--force`.
+  - The selector is inferred when the mouse button goes down (or the first keystroke or
+    change arrives), not after the action completes. Motus inferred after the click, by
+    which time a link or submit button had often taken the page to its next document, and
+    then hit-tested the new page at the old coordinates, recording an element the person
+    never clicked. agito also never falls back to coordinates once the page has left the
+    document the action happened in.
+  - The fingerprint is taken when the selector is inferred, from the live element. Motus
+    took it after recording stopped, by backend node id, when the element was often gone.
+    Its text is the element's `textContent`; Motus stripped the tags from its outer HTML,
+    which kept character references such as `&amp;` as written. The hash recipe is the same.
+  - A navigation that follows an action within five seconds (a click on a link, Enter in a
+    form) is written as a comment, not a `goto`, so replaying does not load the page twice.
+    Motus wrote a `GotoAsync` for every navigation.
+  - Dialogs are answered by one handler set up before the first action, in the order they
+    were recorded. Motus added a handler at the point the dialog closed, after the action
+    that opened it had already blocked on it.
+  - Checkboxes, radios, selects and file inputs report through `change` only. Motus also
+    recorded their `input` events, so a checkbox produced a fill as well as a check.
+  - Clicks keep their button, modifiers and double clicks (`click_with`, `dblclick`), and key
+    presses keep their modifiers (`Control+a`); shortcuts with Control, Alt or Meta are
+    recorded even though their key types a character. Motus wrote every click as
+    `ClickAsync()` and every press without modifiers, and dropped shortcuts.
+  - Typing ends at a click, a key press or a change, as well as at blur and the pause.
+  - Text fields edited through `contenteditable` record their text.
+  - A file chooser is recorded with its input's selector, as a commented-out
+    `set_input_files` to fill in; recording cannot see which files a person would pick.
+    Motus recorded it with no selector.
+  - The text strategy no longer makes selectors for `<select>`, `<textarea>` and `<input>`:
+    their text is their options or initial value, not what a person reads. This applies to
+    `SelectorStrategy::generate` everywhere.
+  - Only the main frame of the first page is recorded, as in Motus.
+
 - The MCP output directory confines writes as Motus's does; the `recording` group writes a
   trace's own network log rather than the page's HAR recording, so the two run side by side.
 
