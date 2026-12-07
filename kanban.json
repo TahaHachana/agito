@@ -1,10 +1,10 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "3d660099-3e8e-4296-ba6f-b1ba9f94821e",
-    "saved_at": "2026-12-07T06:30:41.877014674Z",
+    "instance_id": "553e0695-96dd-4793-9dd3-d2a61f716893",
+    "saved_at": "2026-12-07T06:50:36.149659599Z",
     "writer_version": "0.13.1",
-    "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
+    "writer_commit": "unknown"
   },
   "data": {
     "archived_boards": [],
@@ -23,10 +23,10 @@
         "sprint_name_used_count": 0,
         "sprint_names": [],
         "sprint_prefix": null,
-        "task_list_view": "Flat",
+        "task_list_view": "ColumnView",
         "task_sort_field": "Default",
         "task_sort_order": "Ascending",
-        "updated_at": "2026-12-03T07:01:07.715804020Z"
+        "updated_at": "2026-12-07T06:50:36.149293836Z"
       }
     ],
     "cards": [
