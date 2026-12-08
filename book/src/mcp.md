@@ -65,6 +65,7 @@ printf '%s\n' \
 |---|---|
 | Navigation | `navigate`, `go_back`, `go_forward`, `reload` |
 | Perception | `snapshot`, `screenshot`, `audit_accessibility`, `get_performance` |
+| Code generation | `generate_pom` |
 | Interaction | `click`, `type`, `press`, `press_key`, `hover`, `focus`, `clear`, `select_option`, `set_checked`, `scroll_into_view`, `wait_for_element`, `wait_for` |
 | Tabs | `tab_list`, `tab_open`, `tab_select`, `tab_close` |
 | Frames | `frame_list`, `frame_select` |
@@ -316,6 +317,14 @@ that climbs out with `..`, or a link pointing out, is refused like any other.
 and DOM node count, and each layout shift with the elements that moved. The text summarises
 them; the structured result has each value. LCP and CLS keep changing while a page loads, and
 INP needs an interaction, so read again after acting.
+
+### Generating page objects
+
+`generate_pom` analyzes the active page and returns Rust source for an agito
+[page object](writing/generating-page-objects.md), as `agito codegen` writes it: a struct with
+a `Locator` method for each interactable element and a method per form. `struct_name` names
+the struct (by default it is named for the URL), and `scope`, a CSS selector, limits it to
+part of the page. The source comes back inline, for the agent to save into the test crate.
 
 ### Recording
 

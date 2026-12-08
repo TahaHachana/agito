@@ -65,6 +65,7 @@ name = "agito-mcp"
 version = "0.4.0"
 dependencies = [
  "agito",
+ "agito-recorder",
  "axum",
  "base64",
  "reqwest",
@@ -89,10 +90,12 @@ name = "agito-recorder"
 version = "0.4.0"
 dependencies = [
  "agito",
+ "async-trait",
  "serde",
  "serde_json",
  "sha2",
  "tokio",
+ "url",
 ]
 
 [[package]]

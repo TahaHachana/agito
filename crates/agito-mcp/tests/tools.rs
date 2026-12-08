@@ -31,6 +31,7 @@ async fn the_catalog_lists_the_always_available_tools() {
             "focus",
             "frame_list",
             "frame_select",
+            "generate_pom",
             "get_performance",
             "go_back",
             "go_forward",
@@ -285,5 +286,41 @@ async fn tabs_history_waits_and_screenshots() {
     let image = shot.content[0].as_image().expect("an image");
     assert_eq!(image.mime_type, "image/png");
     assert!(image.data.len() > 100);
+    h.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn generate_pom_writes_a_page_object_for_the_active_page() {
+    let h = Harness::start().await;
+    h.ok("navigate", json!({ "url": page(FORM) })).await;
+    let source = h
+        .ok("generate_pom", json!({ "struct_name": "CheckoutPage" }))
+        .await;
+    assert!(source.contains("pub struct CheckoutPage {"), "{source}");
+    for method in [
+        "pub fn email_input(&self) -> Locator {",
+        "pub fn terms_checkbox(&self) -> Locator {",
+        "pub fn size_dropdown(&self) -> Locator {",
+        "pub fn pay_button(&self) -> Locator {",
+        "pub fn terms_link(&self) -> Locator {",
+    ] {
+        assert!(source.contains(method), "{method}\n{source}");
+    }
+
+    let scoped = h.ok("generate_pom", json!({ "scope": "label" })).await;
+    // Named for the URL, which a data: URL does not give a name.
+    assert!(scoped.contains("pub struct UnknownPage {"), "{scoped}");
+    assert!(scoped.contains("pub fn email_input("), "{scoped}");
+    assert!(!scoped.contains("pub fn pay_button("), "{scoped}");
+
+    let refused = h
+        .err("generate_pom", json!({ "struct_name": "2fast" }))
+        .await;
+    assert!(refused.contains("not a Rust type name"), "{refused}");
+    let missing = h.err("generate_pom", json!({ "scope": "#nope" })).await;
+    assert!(
+        missing.starts_with("Generating the page object model failed: No element matches"),
+        "{missing}"
+    );
     h.stop().await;
 }

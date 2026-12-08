@@ -17,8 +17,9 @@ API) and most of its names, written as Rust rather than translated line by line.
 | MSTest, NUnit and xUnit adapters | Plain `cargo test` |
 | `IPlugin`, `ISelectorStrategy`, `ILifecycleHook`, `[MotusPlugin]` | `Plugin`, `SelectorStrategy`, `LifecycleHook`, `#[agito::plugin]` |
 | `motus.config.json`, `MOTUS_*` | `agito.config.json`, `AGITO_*` |
-| `motus install`, `run`, `shard merge`, `screenshot`, `pdf`, `mcp`, `record` | `agito install`, `run`, `shard merge`, `screenshot`, `pdf`, `mcp`, `record` |
+| `motus install`, `run`, `shard merge`, `screenshot`, `pdf`, `mcp`, `record`, `codegen` | `agito install`, `run`, `shard merge`, `screenshot`, `pdf`, `mcp`, `record`, `codegen` |
 | `motus record --framework mstest` (C#) | `agito record` (an `#[agito::test]` function in Rust) |
+| `motus codegen --namespace` (a C# partial class) | `agito codegen` (a Rust struct in a module of its own) |
 | `page.ExposeBindingAsync(name, callback)` | `page.expose_function(name, f)`, which also returns `f`'s result to the page |
 | `motus update-protocol` | `cargo xtask update-protocol`, in agito's own repository |
 
@@ -46,6 +47,9 @@ The ones most likely to matter:
   links and submit buttons are recorded with their element; Motus often recorded a TODO, or
   an element on the next page. It writes navigations that follow a click as comments, and
   sets up dialog answers before the actions that open them.
+- **`agito codegen`** tries selectors from an element's own attributes (`name`, placeholder,
+  `href`) before a CSS path, which Motus only fell back on when no strategy had a selector, so
+  they were rarely used.
 - **`agito install --revision`** takes a version, a milestone, a revision or a channel, and
   installs on Linux Arm too.
 
@@ -53,8 +57,8 @@ The ones most likely to matter:
 
 - **Firefox.** Motus drives it over WebDriver BiDi, but with large gaps of its own (no role
   locators, frames or MCP snapshots), so agito puts it off until there is demand.
-- **The page-object generator (`motus codegen`) and selector checker
-  (`motus check-selectors`),** and the **visual runner.** The recorder is ported.
+- **The selector checker (`motus check-selectors`)** and the **visual runner.** The
+  recorder and the page-object generator are ported.
 - Smaller gaps: permissions and geolocation, and touch input.
 
 The [roadmap](https://github.com/TahaHachana/agito/blob/main/docs/roadmap.md) has the order of

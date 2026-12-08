@@ -13,6 +13,16 @@
   `--url`, `--output`, `--test-name`, `--preserve-timing`, `--connect`, `--width`,
   `--height` and `--force`. The library (`Recorder`, `emit_test`, `infer_selector`,
   `SelectorManifest`) is public for tools of your own.
+- `agito codegen`: opens pages and writes a page object for each, a struct with a `Locator`
+  method per interactive element and a `submit_..._form` method per form, with a selector
+  manifest next to it. Selectors come from the context's strategies, trying the element's
+  own attributes (`name`, placeholder, `href`) before a CSS path. Options: `--output`,
+  `--force`, `--selector-priority`, `--scope`, `--detect-listeners`, `--timeout`,
+  `--connect` and `--headed`. The library is in `agito-recorder`: `analyze_page`,
+  `emit_page_object`, `page_struct_name` and `page_object_file_name`.
+- The MCP server's `generate_pom` tool returns the page object for the active page, with
+  optional `struct_name` and `scope`.
+- `ElementHandle::event_listener_types`: the types of the listeners attached to an element.
 - `page.expose_function(name, f)` and `context.expose_function(name, f)`: `window[name](...)`
   in the page calls a Rust function and resolves with what it returns.
 - Page events: `on_frame_navigated`, `on_dialog_closed` (with how the dialog was answered,

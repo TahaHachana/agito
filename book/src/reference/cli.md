@@ -141,8 +141,32 @@ agito record [--url URL] [-o PATH] [--test-name NAME]
 
 Press Enter in the terminal, close the window, or press Ctrl+C to stop recording.
 
+## agito codegen
+
+Opens pages and writes a page object for each: a struct with a `Locator` method per element
+and a method per form, with a selector manifest next to it. See
+[Generating page objects](../writing/generating-page-objects.md).
+
+```sh
+agito codegen [URL...] [-o DIR] [--scope SELECTOR] [--selector-priority LIST]
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `URL...` | | The pages: URLs, local HTML files, or host names |
+| `-o, --output DIR` | `.` | The directory to write to. Each page object goes in a file named for its struct, with `<name>.selectors.json` next to it |
+| `--force` | | Overwrite page objects and manifests that exist |
+| `--selector-priority LIST` | | Selector strategies to try first, comma-separated, such as `role,data-testid,text,css` |
+| `--scope SELECTOR` | | Only analyze inside the element this CSS selector matches |
+| `--detect-listeners` | | Also find elements made interactive by script, through their event listeners |
+| `--timeout MS` | 30000 | How long to wait for each page to load |
+| `--connect ENDPOINT` | | Use a running browser (`ws://...` or `http://host:port`). With no URL, its active tab is analyzed |
+| `--headed` | | Show the browser, and wait for Enter before analyzing each page |
+
+Without a URL, `--connect` or `--headed` is needed.
+
 ## Browser selection
 
-`agito screenshot`, `agito pdf`, `agito mcp` and `agito record` launch a browser the way tests do: from
+`agito screenshot`, `agito pdf`, `agito mcp`, `agito record` and `agito codegen` launch a browser the way tests do: from
 [`agito.config.json`](configuration.md) and `AGITO_*` variables, then the browser `agito
 install` installed, then Chrome, Edge or Chromium.

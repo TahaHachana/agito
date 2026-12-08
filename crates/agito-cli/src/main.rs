@@ -1,6 +1,7 @@
 //! The `agito` command-line tool.
 
 mod capture;
+mod codegen;
 mod install;
 mod mcp;
 mod record;
@@ -39,6 +40,9 @@ enum Command {
     Run(run::RunArgs),
     /// Open a browser window and record what you do in it as an #[agito::test] function.
     Record(record::RecordArgs),
+    /// Generate a page object for each page: a struct with a locator method per element and
+    /// a method per form.
+    Codegen(codegen::CodegenArgs),
     /// Work with the reports of a sharded run.
     Shard {
         #[command(subcommand)]
@@ -79,6 +83,7 @@ async fn main() -> ExitCode {
         Command::Pdf(args) => capture::pdf(args).await,
         Command::Mcp(args) => mcp::mcp(args).await,
         Command::Record(args) => record::record(args).await,
+        Command::Codegen(args) => codegen::codegen(args).await,
         Command::Shard {
             command: ShardCommand::Merge(args),
         } => match run::merge::merge(args) {

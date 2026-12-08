@@ -554,6 +554,26 @@ pub struct AuditArgs {
     min_severity: Option<String>,
 }
 
+/// `generate_pom`'s arguments.
+#[derive(Deserialize, JsonSchema)]
+pub struct GeneratePomArgs {
+    /// The name of the generated struct. Defaults to one derived from the page URL, such as
+    /// ExampleComLoginPage.
+    struct_name: Option<String>,
+    /// A CSS selector for the part of the page to cover, such as #login-form or .modal. Omit
+    /// for the whole page.
+    scope: Option<String>,
+}
+
+/// Whether `name` can name a Rust struct.
+fn is_type_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    matches!(chars.next(), Some(c) if c == '_' || c.is_ascii_alphabetic())
+        && chars.all(|c| c == '_' || c.is_ascii_alphanumeric())
+        && name != "_"
+        && name != "Self"
+}
+
 pub(crate) fn parse_button(button: Option<&str>) -> Result<MouseButton, CallToolResult> {
     match button.map(str::to_ascii_lowercase).as_deref() {
         None | Some("left") => Ok(MouseButton::Left),
@@ -1586,6 +1606,56 @@ impl AgitoServer {
             CallToolResult::structured(serde_json::to_value(&metrics).expect("metrics serialize"));
         structured.content = vec![ContentBlock::text(summary)];
         structured
+    }
+
+    #[tool(
+        name = "generate_pom",
+        description = "Analyzes the active page and returns Rust source for an agito page \
+            object: a struct over the Page with a method returning a Locator for each \
+            interactable element (each with an inferred selector that matches it alone), a \
+            method per form that fills it in and submits it, and a goto method. The source is \
+            returned inline, ready to save as a module of a test crate.",
+        annotations(
+            title = "Generate page object model",
+            read_only_hint = true,
+            destructive_hint = false
+        )
+    )]
+    async fn generate_pom(&self, Parameters(args): Parameters<GeneratePomArgs>) -> CallToolResult {
+        let struct_name = args.struct_name.filter(|n| !n.trim().is_empty());
+        if let Some(name) = &struct_name
+            && !is_type_name(name)
+        {
+            return error(format!(
+                "struct_name '{name}' is not a Rust type name: use letters, digits and \
+                 underscores, not starting with a digit."
+            ));
+        }
+        let tab = match self.tab().await {
+            Ok(tab) => tab,
+            Err(result) => return result,
+        };
+        let page = tab.page.clone();
+        self.read(&tab, async move {
+            let url = page.url();
+            let options = agito_recorder::AnalysisOptions {
+                scope: args.scope.filter(|s| !s.trim().is_empty()),
+                ..Default::default()
+            };
+            let elements = agito_recorder::analyze_page(&page, &options)
+                .await
+                .map_err(|e| format!("Generating the page object model failed: {e}"))?;
+            let emitted = agito_recorder::emit_page_object(
+                &elements,
+                &agito_recorder::PageObjectOptions {
+                    struct_name: struct_name
+                        .unwrap_or_else(|| agito_recorder::page_struct_name(&url)),
+                    page_url: url,
+                },
+            );
+            Ok(emitted.source)
+        })
+        .await
     }
 
     #[tool(

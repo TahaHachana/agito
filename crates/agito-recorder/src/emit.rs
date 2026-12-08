@@ -251,7 +251,7 @@ fn emit_step(step: &Step, previous: Option<&Step>, out: &mut Source) {
                 ));
                 return;
             };
-            let (method, locator) = locator_call(selector);
+            let (method, locator) = locator_call("page", selector);
             let call = match kind {
                 ActionKind::Click {
                     button,
@@ -335,12 +335,13 @@ fn click_call(double: bool, button: Button, click_count: u32, modifiers: u32) ->
     )
 }
 
-/// The code that finds the element: the idiomatic `get_by_*` call where there is one.
-fn locator_call(selector: &str) -> (&'static str, String) {
+/// The code that finds the element on `page` (an expression for a [`agito::Page`]): the
+/// idiomatic `get_by_*` call where there is one. Returns the method's name too.
+pub(crate) fn locator_call(page: &str, selector: &str) -> (&'static str, String) {
     if let Some(id) = selector.strip_prefix("data-testid=") {
         return (
             "get_by_test_id",
-            format!("page.get_by_test_id({})", literal(id)),
+            format!("{page}.get_by_test_id({})", literal(id)),
         );
     }
     if let Some(role) = selector.strip_prefix("role=") {
@@ -351,10 +352,10 @@ fn locator_call(selector: &str) -> (&'static str, String) {
         };
         return (
             "get_by_role",
-            format!("page.get_by_role({}, {name})", literal(&role)),
+            format!("{page}.get_by_role({}, {name})", literal(&role)),
         );
     }
-    ("locator", format!("page.locator({})", literal(selector)))
+    ("locator", format!("{page}.locator({})", literal(selector)))
 }
 
 /// `Control+Shift+Tab` from a key and the modifier bitmask.
@@ -370,7 +371,7 @@ fn chord(key: &str, modifiers: u32) -> String {
 }
 
 /// A Rust string literal.
-fn literal(value: &str) -> String {
+pub(crate) fn literal(value: &str) -> String {
     format!("{value:?}")
 }
 
