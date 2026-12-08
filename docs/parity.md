@@ -14,8 +14,8 @@ run real browser tests.
 | 5 | Firefox / WebDriver BiDi | Deferred until there is demand ([why](roadmap.md#phase-5-firefox--webdriver-bidi-deferred)) |
 | 6 | Accessibility, performance, coverage, tracing, video | Done |
 | 7 | CLI (`agito`) | Done |
-| 8 | Recorder, codegen, check-selectors | Not started |
-| 9 | MCP server | Done, but for `generate_pom`, which waits for phase 8 |
+| 8 | Recorder, codegen, check-selectors | Recorder and codegen done; check-selectors not started |
+| 9 | MCP server | Done |
 | 10 | Visual runner | Not started |
 
 ## Ported
@@ -69,6 +69,10 @@ run real browser tests.
 | `Motus.Recorder`: `ActionCaptureEngine`, `RecorderScript`, `InputStateMachine`, `SelectorInferenceEngine`, `CodeEmitter`, the action records | `agito-recorder`: `Recorder`, `js/recorder.js`, `capture::InputStateMachine`, `infer_selector`, `emit_test`, `Action` / `ActionKind` / `RecordedAction` |
 | `DomFingerprintBuilder`, `DomFingerprint`, `SelectorManifest`, `SelectorManifestWriter` | `agito_recorder::Fingerprint`, `SelectorManifest`, `manifest_path_for` |
 | `motus record` | `agito record` |
+| `PageAnalysisEngine`, `PageAnalysisOptions`, `PageElementInfo`, `DiscoveredElement`, `MemberNameDeriver`, `PageClassNameDeriver`, `SelectorStrategyOrdering` | `agito_recorder::analyze_page`, `AnalysisOptions`, `PageElement`, `DiscoveredElement`, `page_struct_name`, `js/analyze.js` |
+| `PomEmitter`, `PomEmitOptions`, `PomEmitResult`, `FormGrouper` | `agito_recorder::emit_page_object`, `PageObjectOptions`, `EmitResult` |
+| `motus codegen` | `agito codegen` |
+| MCP `generate_pom` (`CodegenTools`) | `generate_pom` |
 
 ## Known gaps in the MVP
 
@@ -268,7 +272,8 @@ run real browser tests.
   - Attaching adopts the browser's default context through `Browser::default_context`, which
     applies no emulation to it; `--viewport`, `--user-agent`, `--locale` and `--timezone` are
     reported as having no effect with `--connect`, besides the launch options.
-  - Not yet: `generate_pom`, which waits for code generation in agito itself.
+  - `generate_pom` writes a Rust struct, so it takes `struct_name` (and `scope`) instead of
+    Motus's `namespace` and `class_name`.
 
 - Performance:
   - Metrics are read on demand from the browser's buffered performance entries, so there is
@@ -346,6 +351,37 @@ run real browser tests.
     their text is their options or initial value, not what a person reads. This applies to
     `SelectorStrategy::generate` everywhere.
   - Only the main frame of the first page is recorded, as in Motus.
+
+- Page objects (`agito codegen`, phase 8 increment B):
+  - It writes a Rust struct over a `Page` with a method returning a `Locator` per element
+    (`email_input()`), `URL`, `new` and `goto`, and `submit_..._form(&self, ..: &str)` per
+    form, in a file named for the struct (`shop_test_login_page.rs`). Motus wrote a C#
+    partial class (`EmailInput` properties, `SubmitSignInFormAsync`) to `<Class>.g.cs`, so
+    there is no `--namespace`. Methods of your own go in another `impl` block, as they went
+    in the other half of Motus's partial class. It refuses to overwrite without `--force`.
+  - Selectors from the element's own attributes (type and `name`, `name`, placeholder, a
+    link's `href`, a submit button's type, `aria-label`) are tried just before the `css`
+    strategy. Motus tried them only after every strategy had failed, and its CSS strategy
+    always produced a positional path, so they were rarely reached.
+  - Uniqueness is checked through a locator, as the generated code uses it, and a selector
+    is written as `get_by_test_id` or `get_by_role` where there is one.
+  - The fingerprint is read from the live element during analysis. Motus read it by backend
+    node id when writing the manifest.
+  - Repeated names get `_2`, `_3`, skipping names already taken; Motus could produce a name
+    twice (`EmailInput2` from a repeat and from an element with id `email-input2`).
+    Elements without a usable name are named for their position, so a listener-found
+    element is `element7_element` rather than Motus's invalid `Element-1`.
+  - Forms are numbered across the whole document, so `--scope` on a form keeps its form
+    action; Motus numbered forms inside the scope only, which left out the scope itself.
+  - A `--scope` that matches nothing is an error. Motus generated an empty class.
+  - A `file:` URL names the struct for its file (`LoginPage`), not its whole path; a URL
+    without a host, such as `data:` or `about:blank`, gives `UnknownPage`.
+  - Struct names repeated within a run get a number (`ShopTestPage2`); Motus overwrote the
+    first file.
+  - An unknown `--selector-priority` name is an error naming the strategies there are.
+    Motus ignored it.
+  - `--headed` conflicts with `--connect`, and URLs given with `--connect` open in a tab of
+    agito's own, closed afterwards. Motus navigated the active tab.
 
 - The MCP output directory confines writes as Motus's does; the `recording` group writes a
   trace's own network log rather than the page's HAR recording, so the two run side by side.

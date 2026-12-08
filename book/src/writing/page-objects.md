@@ -29,3 +29,6 @@ Some habits that keep page objects useful:
 - **Share them in a library.** Integration tests in `tests/` each compile to their own
   binary, so shared code goes in the crate's `src/` (as here, in `agito-samples`) or in a
   `tests/common/mod.rs` that each test file declares with `mod common;`.
+
+`agito codegen` writes a first version of a page object from the live page: see
+[Generating page objects](generating-page-objects.md).

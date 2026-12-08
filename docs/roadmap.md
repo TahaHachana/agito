@@ -123,8 +123,8 @@ planned. That way the attribute can be used as `#[agito::test]`.
 | 5 | Firefox over WebDriver BiDi | Deferred until there is demand |
 | 6 | Accessibility, performance, coverage, tracing, video | Done |
 | 7 | CLI | Done |
-| 8 | Recorder, codegen, check-selectors | In progress: the recorder (increment A) is done |
-| 9 | MCP server | Done, but for `generate_pom`, which waits for phase 8 |
+| 8 | Recorder, codegen, check-selectors | In progress: the recorder and codegen (increments A and B) are done |
+| 9 | MCP server | Done |
 | 10 | Visual runner | Not started |
 
 Releases: 0.1.0 covered phases 0-4 (MVP); 0.2.0 added iframes and network; 0.3.0 added
@@ -148,15 +148,14 @@ phase number:
    `to_pass_accessibility_audit`), the automatic audit hook with warn and enforce modes, and
    `agito run --a11y`. The accessibility tree next serves the snapshot format the MCP server
    reproduces.
-4. **Phase 9, the MCP server:** done, but for what waits on phases 6 and 8. In
-   increments:
+4. **Phase 9, the MCP server:** done. In increments:
    - A, done: the `agito-mcp` crate and `agito mcp` over stdio, the snapshot format with
      refs, and the core tools (navigation, snapshot, screenshot, element actions, waits,
      `evaluate`, tabs, `browser_status`).
    - B, done: action reports and the settle wait, dialogs, console and network logs, frames
      (frame-prefixed refs, `frame_list`, `frame_select`), `audit_accessibility` and
      `handle_dialog`. `get_performance` came with phase 6's performance metrics, and
-     `generate_pom` follows phase 8's code generation.
+     `generate_pom` with phase 8's code generation.
    - C, done: the `--caps` groups: coordinates, contexts and routing. Recording follows
      tracing and video.
    - D, done: streamable HTTP with a bearer token, client roots for `upload_files`, and
@@ -176,8 +175,9 @@ phase number:
      DOM fingerprints, Rust test emission and the selector manifest, and `agito record`.
      The engine gained exposed functions and the `on_frame_navigated`, `on_dialog_closed`
      and `on_close` events on the way.
-   - B: page analysis, the page-object emitter and `agito codegen`, then the MCP
-     `generate_pom` tool.
+   - B, done: page analysis, the page-object emitter and `agito codegen`, and the MCP
+     `generate_pom` tool. The engine gained `ElementHandle::event_listener_types` for
+     `--detect-listeners`.
    - C: `agito check-selectors`: find selector literals with `syn`, check them against live
      pages, and repair them by span-based rewrites.
 7. **Phase 5, Firefox,** when someone needs it.

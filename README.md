@@ -172,6 +172,13 @@ as an `#[agito::test]` function.
 agito record --url https://example.com -o tests/checkout.rs
 ```
 
+and generates page objects: `agito codegen` writes a struct with a locator method for each
+element of a live page, and a method per form.
+
+```bash
+agito codegen https://example.com/login -o tests/pages
+```
+
 ## Configuration
 
 Settings come from three places, each overriding the one before:
@@ -200,8 +207,8 @@ Variables: `AGITO_HEADLESS`, `AGITO_CHANNEL`, `AGITO_SLOWMO`, `AGITO_LAUNCH_TIME
 | Crate | What it holds |
 |---|---|
 | `crates/agito` | The engine: launcher, transport, browser/context/page, locators, input, selectors, plugins, `expect`, test harness |
-| `crates/agito-cli` | The `agito` command-line tool: `install`, `screenshot`, `pdf`, `run`, `shard merge`, `mcp`, `record` |
-| `crates/agito-recorder` | Recording: action capture, selector inference, test emission and selector manifests |
+| `crates/agito-cli` | The `agito` command-line tool: `install`, `screenshot`, `pdf`, `run`, `shard merge`, `mcp`, `record`, `codegen` |
+| `crates/agito-recorder` | Recording and code generation: action capture, selector inference, page analysis, test and page-object emission, selector manifests |
 | `crates/agito-mcp` | The MCP server behind `agito mcp` |
 | `crates/agito-macros` | `#[agito::test]` and `#[agito::plugin]` |
 | `crates/agito-protocol` | CDP bindings generated from the vendored protocol JSON |

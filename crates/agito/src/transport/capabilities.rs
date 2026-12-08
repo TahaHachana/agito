@@ -28,12 +28,15 @@ bitflags::bitflags! {
         const PERFORMANCE_METRICS = 1 << 9;
         /// CDP Profiler and CSS rule-usage coverage.
         const CODE_COVERAGE = 1 << 10;
+        /// CDP DOMDebugger-domain event listener queries.
+        const EVENT_LISTENERS = 1 << 11;
 
         /// Everything a CDP transport supports.
         const ALL_CDP = Self::TARGET_MULTIPLEXING.bits() | Self::FETCH_INTERCEPTION.bits()
             | Self::EMULATION_OVERRIDES.bits() | Self::TRACING.bits()
             | Self::SECURITY_OVERRIDES.bits() | Self::ACCESSIBILITY_TREE.bits()
-            | Self::PERFORMANCE_METRICS.bits() | Self::CODE_COVERAGE.bits();
+            | Self::PERFORMANCE_METRICS.bits() | Self::CODE_COVERAGE.bits()
+            | Self::EVENT_LISTENERS.bits();
         /// Everything a BiDi transport supports.
         const ALL_BIDI = Self::BIDI_NETWORK_INTERCEPT.bits() | Self::BIDI_SCRIPT_EVALUATION.bits()
             | Self::BIDI_INPUT_ACTIONS.bits();

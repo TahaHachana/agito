@@ -2,13 +2,14 @@
 
 use std::sync::Arc;
 
-use agito_protocol::cdp::runtime;
+use agito_protocol::cdp::{dom_debugger, runtime};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::error::{Error, ErrorKind, Result};
 use crate::transport::Session;
+use crate::transport::capabilities::{self, Capabilities};
 
 /// A rectangle in CSS pixels, relative to the main frame's viewport.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize, Serialize)]
@@ -93,6 +94,27 @@ impl ElementHandle {
             &[],
         )
         .await
+    }
+
+    /// The types of the event listeners attached to the element itself (`click`, `keydown`,
+    /// ...), one per listener, so a type can repeat. Listeners on its ancestors, which
+    /// delegation (React's, for one) relies on, are not included. Chromium only.
+    pub async fn event_listener_types(&self) -> Result<Vec<String>> {
+        capabilities::require(
+            self.session.capabilities(),
+            Capabilities::EVENT_LISTENERS,
+            "event_listener_types",
+            Some(self.session.transport_description()),
+        )?;
+        let answer = self
+            .session
+            .send(&dom_debugger::GetEventListenersParams {
+                object_id: self.object_id.clone(),
+                depth: Some(0),
+                pierce: Some(false),
+            })
+            .await?;
+        Ok(answer.listeners.into_iter().map(|l| l.r#type).collect())
     }
 
     /// Releases the remote object. The handle must not be used afterwards.

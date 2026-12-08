@@ -630,6 +630,59 @@ async fn recording_round_trips(page: Page) -> agito::Result<()> {
     Ok(())
 }
 
+// What `agito codegen` writes for the shop's sign-in page: `codegen_round_trips` below
+// generates it again and checks it matches this file, and `signs_in_through_the_page_object`
+// uses it. Kept as the generator wrote it, for the same reason as the recording.
+#[rustfmt::skip]
+#[path = "generated/shop_test_login_page.rs"]
+mod shop_test_login_page;
+
+/// Generates the page object for the sign-in page, as `agito codegen` would, and checks it
+/// is the one checked in at `tests/generated/shop_test_login_page.rs`. Set
+/// `AGITO_UPDATE_GENERATED=1` to rewrite that file instead.
+#[agito::test]
+async fn codegen_round_trips(page: Page) -> agito::Result<()> {
+    use agito_recorder::{
+        AnalysisOptions, PageObjectOptions, analyze_page, emit_page_object, page_struct_name,
+    };
+
+    page.goto("https://shop.test/login").await?;
+    let elements = analyze_page(&page, &AnalysisOptions::default()).await?;
+    let emitted = emit_page_object(
+        &elements,
+        &PageObjectOptions {
+            struct_name: page_struct_name(&page.url()),
+            page_url: page.url(),
+        },
+    );
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/generated/shop_test_login_page.rs");
+    if std::env::var_os("AGITO_UPDATE_GENERATED").is_some() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, &emitted.source).unwrap();
+    } else {
+        let checked_in = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(
+            checked_in, emitted.source,
+            "the page object changed; rerun with AGITO_UPDATE_GENERATED=1 if that is intended"
+        );
+    }
+    Ok(())
+}
+
+#[agito::test]
+async fn signs_in_through_the_page_object(page: Page) -> agito::Result<()> {
+    let login = shop_test_login_page::ShopTestLoginPage::new(page.clone());
+    login.goto().await?;
+    login.remember_checkbox().check().await?;
+    login
+        .submit_sign_in_form("ada@example.com", "secret")
+        .await?;
+    expect(&page.get_by_role("status", None))
+        .to_have_text("Welcome, ada@example.com")
+        .await
+}
+
 /// A click that holds the button down for a moment, as a person's does. The recorder
 /// identifies the element while the button is down; `Locator::click` releases it at once.
 async fn click_like_a_person(target: &agito::Locator) -> agito::Result<()> {
