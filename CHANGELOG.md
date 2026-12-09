@@ -20,6 +20,15 @@
   `--force`, `--selector-priority`, `--scope`, `--detect-listeners`, `--timeout`,
   `--connect` and `--headed`. The library is in `agito-recorder`: `analyze_page`,
   `emit_page_object`, `page_struct_name` and `page_object_file_name`.
+- `agito check-selectors`: finds the `locator` and `get_by_*` calls in Rust sources (with
+  `syn`), opens their pages and reports each as healthy, broken, ambiguous or skipped. For a
+  broken call recorded by `agito record` or `agito codegen`, the element is found again by
+  its fingerprint and new selectors are suggested, with a confidence; `--fix` writes the
+  high-confidence ones into the sources (keeping a `.bak`, unless `--no-backup`) and updates
+  the manifests. Manifests next to the sources are read automatically; `--manifest` adds
+  others and `--base-url` gives a page to the calls they do not list. `--ci` fails on a
+  broken selector, and `--json` writes the results. The library is
+  `agito_recorder::check`.
 - The MCP server's `generate_pom` tool returns the page object for the active page, with
   optional `struct_name` and `scope`.
 - `ElementHandle::event_listener_types`: the types of the listeners attached to an element.

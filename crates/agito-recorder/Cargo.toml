@@ -1,6 +1,6 @@
 [package]
 name = "agito-recorder"
-description = "Records browser interactions as agito tests and generates page objects, with selector manifests"
+description = "Records browser interactions as agito tests, generates page objects, and checks and repairs selectors"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -17,9 +17,12 @@ integration = []
 
 [dependencies]
 agito = { workspace = true }
+# span-locations: byte offsets of each locator call, for check-selectors' rewrites.
+proc-macro2 = { version = "1", features = ["span-locations"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = "0.11"
+syn = { version = "2", features = ["full", "visit"] }
 tokio = { workspace = true }
 url = { workspace = true }
 

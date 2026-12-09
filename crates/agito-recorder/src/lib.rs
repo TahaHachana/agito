@@ -13,17 +13,21 @@
 //!   `agito codegen`.
 //! - [`SelectorManifest`] lists the locators in the generated code with a [`Fingerprint`]
 //!   of each element, for `agito check-selectors`.
+//! - [`check`] finds the locator calls in a test suite, checks them against live pages, and
+//!   repairs those that broke, with the manifests' fingerprints. This is
+//!   `agito check-selectors`.
 //!
 //! Selectors come from the context's selector strategies in priority order, plugins'
 //! included: see [`infer_selector`].
 //!
-//! A port of Motus's recorder and page-object generator.
+//! A port of Motus's recorder, page-object generator and selector checker.
 
 #![warn(missing_docs)]
 
 mod action;
 mod analysis;
 pub mod capture;
+pub mod check;
 mod emit;
 mod fingerprint;
 mod infer;

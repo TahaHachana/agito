@@ -50,6 +50,10 @@ The ones most likely to matter:
 - **`agito codegen`** tries selectors from an element's own attributes (`name`, placeholder,
   `href`) before a CSS path, which Motus only fell back on when no strategy had a selector, so
   they were rarely used.
+- **`agito check-selectors`** reads the manifest next to each test without being asked, and
+  takes `--base-url` alongside manifests. `--fix` updates the manifest too, so a fixed call
+  keeps its fingerprint. `--interactive`, which reviewed repairs in the visual runner, waits
+  for the visual runner.
 - **`agito install --revision`** takes a version, a milestone, a revision or a channel, and
   installs on Linux Arm too.
 
@@ -57,8 +61,7 @@ The ones most likely to matter:
 
 - **Firefox.** Motus drives it over WebDriver BiDi, but with large gaps of its own (no role
   locators, frames or MCP snapshots), so agito puts it off until there is demand.
-- **The selector checker (`motus check-selectors`)** and the **visual runner.** The
-  recorder and the page-object generator are ported.
+- **The visual runner,** and with it `check-selectors --interactive`.
 - Smaller gaps: permissions and geolocation, and touch input.
 
 The [roadmap](https://github.com/TahaHachana/agito/blob/main/docs/roadmap.md) has the order of

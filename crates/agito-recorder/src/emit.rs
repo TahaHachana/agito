@@ -338,11 +338,16 @@ fn click_call(double: bool, button: Button, click_count: u32, modifiers: u32) ->
 /// The code that finds the element on `page` (an expression for a [`agito::Page`]): the
 /// idiomatic `get_by_*` call where there is one. Returns the method's name too.
 pub(crate) fn locator_call(page: &str, selector: &str) -> (&'static str, String) {
+    let (method, call) = locator_method_call(selector);
+    (method, format!("{page}.{call}"))
+}
+
+/// The method call, without its receiver, that locates `selector`: `get_by_test_id("save")`
+/// for `data-testid=save`, `get_by_role("button", Some("Save"))` for a role selector, and
+/// `locator("...")` for the rest. Also returns the method's name.
+pub(crate) fn locator_method_call(selector: &str) -> (&'static str, String) {
     if let Some(id) = selector.strip_prefix("data-testid=") {
-        return (
-            "get_by_test_id",
-            format!("{page}.get_by_test_id({})", literal(id)),
-        );
+        return ("get_by_test_id", format!("get_by_test_id({})", literal(id)));
     }
     if let Some(role) = selector.strip_prefix("role=") {
         let (role, name) = agito::selectors::parse_role_selector(role);
@@ -352,10 +357,10 @@ pub(crate) fn locator_call(page: &str, selector: &str) -> (&'static str, String)
         };
         return (
             "get_by_role",
-            format!("{page}.get_by_role({}, {name})", literal(&role)),
+            format!("get_by_role({}, {name})", literal(&role)),
         );
     }
-    ("locator", format!("{page}.locator({})", literal(selector)))
+    ("locator", format!("locator({})", literal(selector)))
 }
 
 /// `Control+Shift+Tab` from a key and the modifier bitmask.

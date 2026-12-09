@@ -165,8 +165,32 @@ agito codegen [URL...] [-o DIR] [--scope SELECTOR] [--selector-priority LIST]
 
 Without a URL, `--connect` or `--headed` is needed.
 
+## agito check-selectors
+
+Finds the locator calls in Rust sources, checks that each still finds one element on its
+page, and suggests repairs for those that find none from their selector manifests. See
+[Checking selectors](../writing/checking-selectors.md).
+
+```sh
+agito check-selectors [PATH...] [--manifest FILE] [--base-url URL] [--fix] [--ci]
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `PATH...` | `tests` | Rust files, or directories to search for them |
+| `--manifest FILE` | | A selector manifest giving each recorded selector's page and element. Repeatable. The manifest next to each source file is read anyway |
+| `--base-url URL` | | The page to check the calls in that no manifest lists: a URL, a local HTML file, or a host name. Without it they are skipped |
+| `--fix` | | Write the high-confidence repairs into the sources, and update the manifests |
+| `--no-backup` | | With `--fix`, do not copy each changed file to `<file>.bak` first |
+| `--ci` | | Fail when a selector is broken and was not fixed |
+| `--json FILE` | | Also write the results as JSON |
+| `--timeout MS` | 30000 | How long to wait for each page to load |
+
+Without `--ci`, it succeeds whatever it finds. With neither a manifest nor `--base-url`, it
+fails, having no page to check in.
+
 ## Browser selection
 
-`agito screenshot`, `agito pdf`, `agito mcp`, `agito record` and `agito codegen` launch a browser the way tests do: from
+`agito screenshot`, `agito pdf`, `agito mcp`, `agito record`, `agito codegen` and `agito check-selectors` launch a browser the way tests do: from
 [`agito.config.json`](configuration.md) and `AGITO_*` variables, then the browser `agito
 install` installed, then Chrome, Edge or Chromium.

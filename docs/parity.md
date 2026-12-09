@@ -14,7 +14,7 @@ run real browser tests.
 | 5 | Firefox / WebDriver BiDi | Deferred until there is demand ([why](roadmap.md#phase-5-firefox--webdriver-bidi-deferred)) |
 | 6 | Accessibility, performance, coverage, tracing, video | Done |
 | 7 | CLI (`agito`) | Done |
-| 8 | Recorder, codegen, check-selectors | Recorder and codegen done; check-selectors not started |
+| 8 | Recorder, codegen, check-selectors | Done (`check-selectors --interactive` waits for phase 10) |
 | 9 | MCP server | Done |
 | 10 | Visual runner | Not started |
 
@@ -73,6 +73,11 @@ run real browser tests.
 | `PomEmitter`, `PomEmitOptions`, `PomEmitResult`, `FormGrouper` | `agito_recorder::emit_page_object`, `PageObjectOptions`, `EmitResult` |
 | `motus codegen` | `agito codegen` |
 | MCP `generate_pom` (`CodegenTools`) | `generate_pom` |
+| `SelectorParser`, `ParsedSelector`, `LocatorDispatcher` | `agito_recorder::check::scan_paths`, `scan_source`, `LocatorCall` (`selector`, `manifest_selector`) |
+| `CheckSelectorsRunner`, `SelectorCheckResult`, `SelectorCheckTablePrinter` | `check::check_selectors`, `CheckResult`, `CheckStatus`, `Manifests`; the table in `agito check-selectors` |
+| `FingerprintScanner`, `RepairSuggestionPipeline`, `SuggestionBuilder`, `RepairSuggestion`, `Confidence` | `check::find_repairs`, `Repair`, `Confidence` |
+| `SelectorRewriter`, `RewriteReport` | `check::apply_fixes`, `FixReport` |
+| `motus check-selectors` | `agito check-selectors` |
 
 ## Known gaps in the MVP
 
@@ -382,6 +387,31 @@ run real browser tests.
     Motus ignored it.
   - `--headed` conflicts with `--connect`, and URLs given with `--connect` open in a tab of
     agito's own, closed afterwards. Motus navigated the active tab.
+
+- Selector checks (`agito check-selectors`, phase 8 increment C):
+  - It takes files and directories (default `tests`) rather than a glob, and reads Rust with
+    `syn`: calls to `locator` and the `get_by_*` methods whose first argument is a string
+    literal, including those inside macros that take expressions or statements. A call on
+    another locator or a frame is skipped, since it searches part of the page only; Motus
+    checked it against the whole page.
+  - Manifests next to the sources are read without `--manifest`, which may be repeated, and
+    `--base-url` gives a page to the calls no manifest lists, alongside manifests. Motus took
+    one manifest or a base URL. An entry recorded for the call's own file is preferred when
+    two manifests list the same selector.
+  - Results are in source order, skipped calls included. A selector of an unknown strategy
+    (a plugin's) is skipped, not broken.
+  - The element is searched for among those sharing the fingerprint's test id, id or name,
+    then among every element with its tag, so a changed test id or id still finds it; Motus
+    searched the first group only, up to 20 elements. The weaker matches (attributes,
+    ancestors) are used only when one element fits, and the element is read again before
+    repairs are made for it.
+  - Repairs come from the context's strategies, with attribute selectors before the CSS
+    strategy as in codegen, and are written as `get_by_test_id`, `get_by_role` or
+    `locator` calls. The fallback is used only when it matches one element.
+  - `--fix` replaces the call's bytes, from the method name to the closing parenthesis, and
+    checks they are unchanged first; it updates the manifest entry to the new selector.
+    Backups are `<file>.bak`, as in Motus.
+  - `--interactive` is not ported: it needs the visual runner (phase 10).
 
 - The MCP output directory confines writes as Motus's does; the `recording` group writes a
   trace's own network log rather than the page's HAR recording, so the two run side by side.
