@@ -2,7 +2,7 @@
   "version": 18,
   "metadata": {
     "instance_id": "1230defb-4213-4050-982d-a67d4943d325",
-    "saved_at": "2026-12-09T06:57:59.904451869Z",
+    "saved_at": "2026-12-09T07:13:43.584930908Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -51,28 +51,6 @@
         "status": "Done",
         "title": "Coverage increment B: harness, config and `agito run --coverage`",
         "updated_at": "2026-12-06T11:30:00.935205169Z"
-      },
-      {
-        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 4,
-        "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
-        "completed_at": null,
-        "created_at": "2026-12-03T07:04:07.614838792Z",
-        "description": "In increments, as coverage was:\n\n- **A, done (branch task-4/phase-8-recorder-codegen-and-check-selectors):** the `agito-recorder` crate: action capture (injected script reporting through `Page::expose_function`, input state machine), selector inference (eager, at mousedown), DOM fingerprints, Rust test emission and the selector manifest; `agito record`. Engine gained `expose_function` (page + context), `on_frame_navigated`, `on_dialog_closed`, `on_close`, `BrowserContext::selectors()`, `input::is_known_key`. Golden recording in samples/agito-samples/tests/recorded/shop.rs, replayed in CI.\n- **B, done (same branch):** page analysis (`analyze_page`, `js/analyze.js`, member/struct naming, strategy reordering, attribute selectors tried before the CSS strategy), the page-object emitter (`emit_page_object`, form grouping) and `agito codegen`; the MCP `generate_pom` tool (task 5). Engine gained `ElementHandle::event_listener_types` for `--detect-listeners`. Golden page object in samples/agito-samples/tests/generated/shop_test_login_page.rs, regenerated and used in CI. Follow-up: role= selectors are never inferred, now task 14.\n- **C, done (same branch):** `agito check-selectors` and `agito_recorder::check`: `syn` scanner for `locator`/`get_by_*` calls with byte spans (macros included; chained calls skipped), manifests read beside sources plus `--manifest`/`--base-url`, healthy/broken/ambiguous/skipped checks, fingerprint matching (high/medium/low) and repairs from the context's strategies, `--fix` span rewrites with `.bak` and manifest updates, `--ci`, `--json`. Tests: unit (scan, match, rewrite), recorder integration (tests/check.rs), CLI end to end (tests/check_selectors.rs). Book page writing/checking-selectors.md, CLI reference, Motus, parity, roadmap, changelog, README. Not ported: `--interactive` (needs the phase 10 visual runner).",
-        "due_date": null,
-        "id": "fb46e663-3dfa-435b-a81f-071eba74a2ab",
-        "labels": [
-          "phase-8"
-        ],
-        "points": null,
-        "position": 0,
-        "prefix": "task",
-        "priority": "Medium",
-        "sprint_id": null,
-        "sprint_logs": [],
-        "status": "InProgress",
-        "title": "Phase 8: recorder, codegen and check-selectors",
-        "updated_at": "2026-12-09T06:57:59.904370912Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -183,6 +161,28 @@
         "status": "Todo",
         "title": "Phase 5: Firefox over WebDriver BiDi (deferred)",
         "updated_at": "2026-12-03T07:04:07.646518454Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 4,
+        "column_id": "4b98d97a-1607-4aea-b64c-8657dcb4ffda",
+        "completed_at": "2026-12-09T07:13:43.584835884Z",
+        "created_at": "2026-12-03T07:04:07.614838792Z",
+        "description": "In increments, as coverage was:\n\n- **A, done (branch task-4/phase-8-recorder-codegen-and-check-selectors):** the `agito-recorder` crate: action capture (injected script reporting through `Page::expose_function`, input state machine), selector inference (eager, at mousedown), DOM fingerprints, Rust test emission and the selector manifest; `agito record`. Engine gained `expose_function` (page + context), `on_frame_navigated`, `on_dialog_closed`, `on_close`, `BrowserContext::selectors()`, `input::is_known_key`. Golden recording in samples/agito-samples/tests/recorded/shop.rs, replayed in CI.\n- **B, done (same branch):** page analysis (`analyze_page`, `js/analyze.js`, member/struct naming, strategy reordering, attribute selectors tried before the CSS strategy), the page-object emitter (`emit_page_object`, form grouping) and `agito codegen`; the MCP `generate_pom` tool (task 5). Engine gained `ElementHandle::event_listener_types` for `--detect-listeners`. Golden page object in samples/agito-samples/tests/generated/shop_test_login_page.rs, regenerated and used in CI. Follow-up: role= selectors are never inferred, now task 14.\n- **C, done (same branch):** `agito check-selectors` and `agito_recorder::check`: `syn` scanner for `locator`/`get_by_*` calls with byte spans (macros included; chained calls skipped), manifests read beside sources plus `--manifest`/`--base-url`, healthy/broken/ambiguous/skipped checks, fingerprint matching (high/medium/low) and repairs from the context's strategies, `--fix` span rewrites with `.bak` and manifest updates, `--ci`, `--json`. Tests: unit (scan, match, rewrite), recorder integration (tests/check.rs), CLI end to end (tests/check_selectors.rs). Book page writing/checking-selectors.md, CLI reference, Motus, parity, roadmap, changelog, README. Not ported: `--interactive` (needs the phase 10 visual runner).",
+        "due_date": null,
+        "id": "fb46e663-3dfa-435b-a81f-071eba74a2ab",
+        "labels": [
+          "phase-8"
+        ],
+        "points": null,
+        "position": 4,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Done",
+        "title": "Phase 8: recorder, codegen and check-selectors",
+        "updated_at": "2026-12-09T07:13:43.584835760Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -337,6 +337,167 @@
         "status": "Todo",
         "title": "Chrome for Testing 158 intermittent SIGTRAP crash",
         "updated_at": "2026-12-03T07:04:07.704517186Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 15,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-09T07:06:31.339843364Z",
+        "description": "Motus 1.2.0 (commit 1f94131, \"Match text= selectors on the innermost element holding the text\") made `text=X` resolve exactly as `GetByText(X)` and `text=\"X\"` as `GetByText(X, exact: true)`. agito's `get_by_text` (js/get_by.js) already follows those rules, but `TextStrategy` in crates/agito/src/selectors.rs still has Motus's old matching. A probe on 2026-12-09 found:\n\n- `text=Sign in` matched 3 elements: the `<title>` (in pierce mode the walk starts at `document`, head included), a `<noscript>` and the button. Only SCRIPT/STYLE are skipped, not NOSCRIPT/TEMPLATE or the head.\n- Matching is case-sensitive and on raw `textContent` (`text=sign in` → 0; `Hello   World` → 0). Quoted text compares `trim()` without collapsing whitespace.\n- Value buttons (`<input type=submit value=Go>`) are not matched by their value.\n- An empty `text=` matched every leaf (6), where it should match nothing.\n\nFix: make `TextStrategy::resolve` delegate to the get_by.js text path (`_text=` with `i`/`s` flags), so the two always agree. Check that `TextStrategy::generate` still emits selectors that find their own element (collapse whitespace, and quote when the text is ambiguous as a substring). This matters most because `text=` is what `agito record`, `agito codegen`, check-selectors repairs and the MCP tools generate. Re-check the recorder/codegen goldens and the analysis tests. It changes behaviour, so it needs a changelog entry.",
+        "due_date": null,
+        "id": "9630d1bb-1b3b-4290-927f-b9605e18d369",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 9,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "text= selectors: match like get_by_text",
+        "updated_at": "2026-12-09T07:06:31.339843364Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 16,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-09T07:06:31.348106792Z",
+        "description": "Motus 1.2.0: \"Connect errors keep an access token out\". Connect errors name an endpoint by scheme, host and port only, because hosted browsers hand out `wss://host?token=...` URLs that otherwise end up in CI logs past secret masking.\n\nIn agito:\n- crates/agito/src/launch/mod.rs `connect`: both \"Did not finish connecting to {endpoint} within ...\" errors print the endpoint in full.\n- crates/agito/src/transport/ws.rs:25 (\"could not connect to {endpoint}: {e}\") and the errors in launch/endpoint.rs also print it.\n- `describe_endpoint` (transport/log.rs:277), used for the protocol log's header, keeps `user:pass@`. For a URL with no path it keeps `?token=...` too, since it only cuts at the first `/`.\n\nFix: one helper that parses the URL and returns `scheme://host:port`, used in every error and in the log header. Add tests for `wss://user:pass@host/x?token=y` and `wss://host?token=y`. Check whether tungstenite's own error text echoes the URL.",
+        "due_date": null,
+        "id": "2999603d-3802-4110-89e6-de732616e9ab",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 10,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Keep tokens and credentials out of connect errors and the protocol log",
+        "updated_at": "2026-12-09T07:06:31.348106792Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 17,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-09T07:06:31.352743127Z",
+        "description": "Motus 1.2.0: \"A run that tested nothing fails\". A filter that matches nothing, or an assembly with no runnable test, now exits 1 with one line on stderr. A shard that `--shard` leaves empty is still not a failure.\n\nIn agito, `agito run -p agito-recorder -- no_such_test_xyz` prints \"Running 0 tests from 0 binaries / Results: 0 passed, 0 failed, 0 total\" and exits 0 (checked 2026-12-09). crates/agito-cli/src/run/mod.rs never checks for an empty `to_run`.\n\nFix: when nothing is selected and the run isn't a shard, print e.g. \"no test matched the filters\" (naming the patterns) and exit 1. Keep exit 0 for an empty shard. Add a test in crates/agito-cli/tests/run.rs and document it in book/src/running/agito-run.md.",
+        "due_date": null,
+        "id": "b1661450-30b7-4a7c-9e74-badf1e8a4af5",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 11,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "agito run: fail a run that tests nothing",
+        "updated_at": "2026-12-09T07:06:31.352743127Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 18,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-09T07:06:31.357144985Z",
+        "description": "Motus 1.2.0: chained selectors are CSS only, a chained `css=` prefix is accepted, and another strategy chained on (`page.Locator(\".row\").Locator(\"text=Save\")`) throws at once with a message naming the selector and the chain. For `text=` it points at `HasText`.\n\nIn agito (probe on 2026-12-09), `Locator::locator` passes the chained selector to `querySelectorAll` as is (crates/agito/src/locator.rs, `Step::Child`):\n- `page.locator(\".row\").locator(\"css=button\")` fails with \"SyntaxError: ... 'css=button' is not a valid selector\". It should strip the `css=` prefix and work.\n- `.locator(\"text=Save\")` fails fast with the same raw SyntaxError. Better: an invalid-argument error that says chained selectors are CSS, and suggests `filter_has_text` / `get_by_text` on the page.\n\nBoth fail at once (about 2 ms), so there's no timeout problem, only the API and the message. Use `parse_prefix` in `Locator::locator` to decide.",
+        "due_date": null,
+        "id": "2d12b03d-5260-4027-a346-e70c16c35c23",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 12,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Chained locators: accept css=, explain other strategies",
+        "updated_at": "2026-12-09T07:06:31.357144985Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 19,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-09T07:06:31.361037392Z",
+        "description": "Motus 1.2.0 (commit 43737e4, \"Stop Chromium from backgrounding pages in multi-context runs\") added the three anti-backgrounding switches and also sends `Emulation.setFocusEmulationEnabled { enabled: true }` to every page of a context Motus created. That way `document.hasFocus()` is true and focus events fire in all pages at once, for tests with several contexts (an admin and a visitor). It skips contexts that were already open in an attached browser, and a browser that rejects the command doesn't stop the page from opening.\n\nagito already passes `--disable-backgrounding-occluded-windows`, `--disable-renderer-backgrounding` and `--disable-background-timer-throttling` (crates/agito/src/launch/args.rs), but never sends focus emulation. A single headless page reported `hasFocus()` true in a probe; the multi-context, headed case is the one to test.\n\nFix: send it while setting up a page in a context agito created, alongside the viewport and the other emulation. Skip pages adopted through `Browser::default_context`, and ignore an error. Add an integration test with two contexts and two pages that checks `document.hasFocus()` in both.",
+        "due_date": null,
+        "id": "62190118-cb52-4412-b11e-865514b2cdab",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 13,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Emulate focus in every page agito opens",
+        "updated_at": "2026-12-09T07:06:31.361037392Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 20,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-09T07:06:31.365627872Z",
+        "description": "Items from Motus 1.2.0 that agito lacks (checked 2026-12-09):\n\n- **MCP `--caps all`**: Motus accepts `all` in `--caps`, `MOTUS_MCP_CAPS` and `mcp.caps`, meaning every optional tool group, including ones added later. It doesn't grant `browser_attach`. agito's `Capability::parse_list` (crates/agito-mcp/src/caps.rs) rejects it as an unknown group.\n- **Unknown config keys**: Motus now warns on stderr for each key in its config file that isn't a setting. agito's `serde_json::from_str::<Config>` (crates/agito/src/config.rs) silently ignores unknown keys, so a misspelt key does nothing without a word. Report them, e.g. with `serde_ignored`.\n- **Comments and trailing commas in the config file**: Motus now accepts them. agito reports the file as unparseable and ignores it, while env vars still apply. Decide whether to accept JSONC, and document either way.\n\nagito already reports a config file it can't parse and still applies the `AGITO_*` variables, as Motus 1.2 now does.",
+        "due_date": null,
+        "id": "048fe7b1-cd36-45f5-92f2-0da39311d35c",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 14,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Small Motus 1.2 parity items: --caps all, config warnings",
+        "updated_at": "2026-12-09T07:06:31.365627872Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 21,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-09T07:06:31.369521011Z",
+        "description": "Performance, not correctness. Motus 1.2.0 (commits d7251e4 and 6f3a8b0) resolves a locator as its base selector followed by ordered steps. The steps run in one `Runtime.callFunctionOn` that receives every current match and returns those left, so a chain costs the base query plus two round trips, however long it is and however many parents it fans out over. Above 50,000 matches it gathers the set into an in-page array in batches, because Chromium refuses calls with more than about 118,000 arguments.\n\nagito applies the steps per element (crates/agito/src/locator.rs, `resolve_all`): `Step::Child` and `Step::Parent` make one `call_function` per handle, and `dedupe` makes one `DOM.describeNode` per handle. A chain over N parents therefore costs O(N) round trips. agito's ordering is already correct, and it has no stack-overflow risk, except possibly `CONTAINS` (`function(...inner)`) in `filter_has` with a huge inner set.\n\nFix: port the single-call approach. Pass the matches as arguments, run the steps (child queries, parent walks, has-text, has / has-not, nth) in page JS, and dedupe in the page. Batch above a limit. Keep the not-found notes that tell which step emptied the set. Benchmark a chain over a few hundred parents before and after.",
+        "due_date": null,
+        "id": "1324678c-f3c5-400a-8737-7c94e737cddf",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 15,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Resolve a locator chain in a fixed number of round trips",
+        "updated_at": "2026-12-09T07:06:31.369521011Z"
       }
     ],
     "columns": [
@@ -402,7 +563,7 @@
     "labels": [],
     "prefixes": [
       {
-        "card_counter": 14,
+        "card_counter": 21,
         "name": "task",
         "sprint_counter": 0
       }
