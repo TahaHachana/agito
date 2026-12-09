@@ -123,7 +123,7 @@ planned. That way the attribute can be used as `#[agito::test]`.
 | 5 | Firefox over WebDriver BiDi | Deferred until there is demand |
 | 6 | Accessibility, performance, coverage, tracing, video | Done |
 | 7 | CLI | Done |
-| 8 | Recorder, codegen, check-selectors | In progress: the recorder and codegen (increments A and B) are done |
+| 8 | Recorder, codegen, check-selectors | Done; `check-selectors --interactive` comes with phase 10 |
 | 9 | MCP server | Done |
 | 10 | Visual runner | Not started |
 
@@ -178,8 +178,9 @@ phase number:
    - B, done: page analysis, the page-object emitter and `agito codegen`, and the MCP
      `generate_pom` tool. The engine gained `ElementHandle::event_listener_types` for
      `--detect-listeners`.
-   - C: `agito check-selectors`: find selector literals with `syn`, check them against live
-     pages, and repair them by span-based rewrites.
+   - C, done: `agito check-selectors`: find the locator calls with `syn`, check them against
+     live pages, suggest repairs from the manifests' fingerprints, and write the sure ones by
+     span-based rewrites. Its `--interactive` review waits for the visual runner.
 7. **Phase 5, Firefox,** when someone needs it.
 
 Parked unless CI shows it: Chrome for Testing 158 sometimes crashes during a run (SIGTRAP,

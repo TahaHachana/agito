@@ -1,6 +1,7 @@
 //! The `agito` command-line tool.
 
 mod capture;
+mod check_selectors;
 mod codegen;
 mod install;
 mod mcp;
@@ -43,6 +44,9 @@ enum Command {
     /// Generate a page object for each page: a struct with a locator method per element and
     /// a method per form.
     Codegen(codegen::CodegenArgs),
+    /// Check that each locator call in the tests still finds its element, and repair those
+    /// that broke from their selector manifests.
+    CheckSelectors(check_selectors::CheckSelectorsArgs),
     /// Work with the reports of a sharded run.
     Shard {
         #[command(subcommand)]
@@ -84,6 +88,11 @@ async fn main() -> ExitCode {
         Command::Mcp(args) => mcp::mcp(args).await,
         Command::Record(args) => record::record(args).await,
         Command::Codegen(args) => codegen::codegen(args).await,
+        Command::CheckSelectors(args) => match check_selectors::check(args).await {
+            Ok(true) => Ok(()),
+            Ok(false) => return ExitCode::FAILURE,
+            Err(e) => Err(e),
+        },
         Command::Shard {
             command: ShardCommand::Merge(args),
         } => match run::merge::merge(args) {

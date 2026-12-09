@@ -99,8 +99,8 @@ hash of them.
 ```
 
 When the page changes and a selector stops matching, the fingerprint is what identifies the
-element it meant. `agito check-selectors`, coming in a later release, uses it to suggest a
-repair.
+element it meant. [`agito check-selectors`](checking-selectors.md) uses it to suggest a
+repair, and with `--fix` writes it into the test.
 
 ## Recording in a browser you already have open
 

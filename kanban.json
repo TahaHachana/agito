@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "cf9ecaa4-734f-4367-9c9f-cbc0274d6e98",
-    "saved_at": "2026-12-08T05:27:00.098364244Z",
+    "instance_id": "1230defb-4213-4050-982d-a67d4943d325",
+    "saved_at": "2026-12-09T06:57:59.904451869Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -58,7 +58,7 @@
         "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
         "completed_at": null,
         "created_at": "2026-12-03T07:04:07.614838792Z",
-        "description": "In increments, as coverage was:\n\n- **A, done (branch task-4/phase-8-recorder-codegen-and-check-selectors):** the `agito-recorder` crate: action capture (injected script reporting through `Page::expose_function`, input state machine), selector inference (eager, at mousedown), DOM fingerprints, Rust test emission and the selector manifest; `agito record`. Engine gained `expose_function` (page + context), `on_frame_navigated`, `on_dialog_closed`, `on_close`, `BrowserContext::selectors()`, `input::is_known_key`. Golden recording in samples/agito-samples/tests/recorded/shop.rs, replayed in CI.\n- **B, done (same branch):** page analysis (`analyze_page`, `js/analyze.js`, member/struct naming, strategy reordering, attribute selectors tried before the CSS strategy), the page-object emitter (`emit_page_object`, form grouping) and `agito codegen`; the MCP `generate_pom` tool (task 5). Engine gained `ElementHandle::event_listener_types` for `--detect-listeners`. Golden page object in samples/agito-samples/tests/generated/shop_test_login_page.rs, regenerated and used in CI. Follow-up: the role strategy has no `generate`, so role= selectors are never inferred (recorder and codegen alike).\n- **C:** `agito check-selectors`: find selector literals with `syn`, check them against live pages, repair by span-based rewrites (Motus: CheckSelectorsRunner, FingerprintScanner, RepairSuggestionPipeline, SelectorRewriter).",
+        "description": "In increments, as coverage was:\n\n- **A, done (branch task-4/phase-8-recorder-codegen-and-check-selectors):** the `agito-recorder` crate: action capture (injected script reporting through `Page::expose_function`, input state machine), selector inference (eager, at mousedown), DOM fingerprints, Rust test emission and the selector manifest; `agito record`. Engine gained `expose_function` (page + context), `on_frame_navigated`, `on_dialog_closed`, `on_close`, `BrowserContext::selectors()`, `input::is_known_key`. Golden recording in samples/agito-samples/tests/recorded/shop.rs, replayed in CI.\n- **B, done (same branch):** page analysis (`analyze_page`, `js/analyze.js`, member/struct naming, strategy reordering, attribute selectors tried before the CSS strategy), the page-object emitter (`emit_page_object`, form grouping) and `agito codegen`; the MCP `generate_pom` tool (task 5). Engine gained `ElementHandle::event_listener_types` for `--detect-listeners`. Golden page object in samples/agito-samples/tests/generated/shop_test_login_page.rs, regenerated and used in CI. Follow-up: role= selectors are never inferred, now task 14.\n- **C, done (same branch):** `agito check-selectors` and `agito_recorder::check`: `syn` scanner for `locator`/`get_by_*` calls with byte spans (macros included; chained calls skipped), manifests read beside sources plus `--manifest`/`--base-url`, healthy/broken/ambiguous/skipped checks, fingerprint matching (high/medium/low) and repairs from the context's strategies, `--fix` span rewrites with `.bak` and manifest updates, `--ci`, `--json`. Tests: unit (scan, match, rewrite), recorder integration (tests/check.rs), CLI end to end (tests/check_selectors.rs). Book page writing/checking-selectors.md, CLI reference, Motus, parity, roadmap, changelog, README. Not ported: `--interactive` (needs the phase 10 visual runner).",
         "due_date": null,
         "id": "fb46e663-3dfa-435b-a81f-071eba74a2ab",
         "labels": [
@@ -72,7 +72,7 @@
         "sprint_logs": [],
         "status": "InProgress",
         "title": "Phase 8: recorder, codegen and check-selectors",
-        "updated_at": "2026-12-08T05:26:52.012708148Z"
+        "updated_at": "2026-12-09T06:57:59.904370912Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -296,6 +296,28 @@
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 14,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-09T06:57:47.556975081Z",
+        "description": "`RoleStrategy` (crates/agito/src/selectors.rs) has no `generate`, so `role=` selectors are never inferred: `agito record`, `agito codegen` and `check-selectors` repairs never write `get_by_role`, though the emitters already map `role=...` to `get_by_role(role, Some(name))`. Implement `generate` from the accessibility tree (the element's computed role and accessible name, e.g. via `Accessibility.getPartialAXTree` on its backend node), returning `role=<role>[name=\"<name>\"]`, skipping generic/none roles and empty names. Check uniqueness as the other strategies do. Then update the recorder/codegen goldens and the analysis test expectations that currently show text=/css= for buttons and links. Follow-up from task 4 (phase 8).",
+        "due_date": null,
+        "id": "376abf2c-b01f-4752-b072-2de96407d78d",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 8,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Role strategy: generate role= selectors",
+        "updated_at": "2026-12-09T06:57:47.556975081Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
         "card_number": 13,
         "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
         "completed_at": null,
@@ -380,7 +402,7 @@
     "labels": [],
     "prefixes": [
       {
-        "card_counter": 13,
+        "card_counter": 14,
         "name": "task",
         "sprint_counter": 0
       }

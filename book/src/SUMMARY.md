@@ -28,6 +28,7 @@
 - [Page objects](writing/page-objects.md)
 - [Recording a test](writing/recording.md)
 - [Generating page objects](writing/generating-page-objects.md)
+- [Checking selectors](writing/checking-selectors.md)
 - [Flaky tests](writing/flaky-tests.md)
 - [Tracing](writing/tracing.md)
 - [Video](writing/video.md)

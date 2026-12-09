@@ -7,7 +7,7 @@ use agito::ElementHandle;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-const DESCRIBE: &str = include_str!("../js/fingerprint.js");
+pub(crate) const DESCRIBE: &str = include_str!("../js/fingerprint.js");
 
 /// What an element looked like when it was recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,9 +26,10 @@ pub struct Fingerprint {
     pub hash: String,
 }
 
+/// What `js/fingerprint.js` reads from an element.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Facts {
+pub(crate) struct Facts {
     tag_name: String,
     key_attributes: BTreeMap<String, String>,
     visible_text: Option<String>,
@@ -64,12 +65,16 @@ impl Fingerprint {
     /// or is not an element).
     pub async fn of(element: &ElementHandle) -> Option<Fingerprint> {
         let facts: Facts = element.evaluate(DESCRIBE, &[]).await.ok()?;
-        Some(Fingerprint::new(
+        Some(Fingerprint::from_facts(facts))
+    }
+
+    pub(crate) fn from_facts(facts: Facts) -> Fingerprint {
+        Fingerprint::new(
             facts.tag_name,
             facts.key_attributes,
             facts.visible_text,
             facts.ancestor_path,
-        ))
+        )
     }
 }
 
