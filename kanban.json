@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "1230defb-4213-4050-982d-a67d4943d325",
-    "saved_at": "2026-12-09T07:13:43.584930908Z",
+    "instance_id": "ec466d31-9173-4fee-94fe-f525d1a7bbc7",
+    "saved_at": "2026-12-10T06:09:45.045730251Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -51,6 +51,28 @@
         "status": "Done",
         "title": "Coverage increment B: harness, config and `agito run --coverage`",
         "updated_at": "2026-12-06T11:30:00.935205169Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 8,
+        "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
+        "completed_at": null,
+        "created_at": "2026-12-03T07:04:07.656364508Z",
+        "description": "Remaining phase 1-4 gap. Storage state is already done. Exposed bindings were done with phase 8 increment A (task 4), as `Page::expose_function` / `BrowserContext::expose_function`.",
+        "due_date": null,
+        "id": "de72dda4-ec7e-4224-8a67-76d4a18f9501",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 0,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "InProgress",
+        "title": "Context state: permissions, geolocation, HTTP credentials",
+        "updated_at": "2026-12-10T06:09:45.045437622Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -183,28 +205,6 @@
         "status": "Done",
         "title": "Phase 8: recorder, codegen and check-selectors",
         "updated_at": "2026-12-09T07:13:43.584835760Z"
-      },
-      {
-        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 8,
-        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
-        "completed_at": null,
-        "created_at": "2026-12-03T07:04:07.656364508Z",
-        "description": "Remaining phase 1-4 gap. Storage state is already done. Exposed bindings were done with phase 8 increment A (task 4), as `Page::expose_function` / `BrowserContext::expose_function`.",
-        "due_date": null,
-        "id": "de72dda4-ec7e-4224-8a67-76d4a18f9501",
-        "labels": [
-          "gap"
-        ],
-        "points": null,
-        "position": 4,
-        "prefix": "task",
-        "priority": "Medium",
-        "sprint_id": null,
-        "sprint_logs": [],
-        "status": "Todo",
-        "title": "Context state: permissions, geolocation, HTTP credentials",
-        "updated_at": "2026-12-07T06:30:41.876951374Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
