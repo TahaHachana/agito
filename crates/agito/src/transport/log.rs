@@ -275,8 +275,15 @@ impl ProtocolLog {
 /// `ws://host:port/devtools/browser/<id>` as `host:port`: the path is what lets anyone drive the
 /// browser, so it stays out of the log.
 pub(crate) fn describe_endpoint(url: &str) -> String {
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
-    rest.split('/').next().unwrap_or(rest).to_owned()
+    let Ok(parsed) = url::Url::parse(url) else {
+        return "browser endpoint".to_owned();
+    };
+    let Some(host) = parsed.host_str() else {
+        return "browser endpoint".to_owned();
+    };
+    parsed
+        .port()
+        .map_or_else(|| host.to_owned(), |port| format!("{host}:{port}"))
 }
 
 enum Message {
@@ -727,6 +734,19 @@ mod tests {
             "127.0.0.1:9222"
         );
         assert_eq!(describe_endpoint("http://localhost:9222"), "localhost:9222");
+        assert_eq!(
+            describe_endpoint("wss://example.com/session/placeholder?token=placeholder"),
+            "example.com"
+        );
+        assert_eq!(
+            describe_endpoint("wss://example.com?token=placeholder"),
+            "example.com"
+        );
+        assert_eq!(
+            describe_endpoint("wss://example.com:8443/session"),
+            "example.com:8443"
+        );
+        assert_eq!(describe_endpoint("not an endpoint"), "browser endpoint");
     }
 
     #[test]
