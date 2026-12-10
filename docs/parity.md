@@ -66,6 +66,7 @@ run real browser tests.
 | `motus screenshot`, `motus pdf`, `BannerRemoval` | `agito screenshot`, `agito pdf`, `js/banners.js` |
 | `IDownload`, `IPage.Download` | `Download` (`path`, `save_as`, `failure`, `cancel`, `delete`, `progress`), `page.wait_for_download` / `on_download` |
 | `IPage.ExposeBindingAsync`, `IBrowserContext.ExposeBindingAsync` | `Page::expose_function`, `BrowserContext::expose_function` |
+| `IBrowserContext.GrantPermissionsAsync` / `ClearPermissionsAsync` / `SetGeolocationAsync`, `ContextOptions.Permissions` / `Geolocation` / `HttpCredentials` | `BrowserContext::grant_permissions` / `clear_permissions` / `set_geolocation` / `geolocation`, `ContextOptions::permissions` / `geolocation` / `http_credentials`, `Geolocation`, `HttpCredentials` (`for_origin`) |
 | `Motus.Recorder`: `ActionCaptureEngine`, `RecorderScript`, `InputStateMachine`, `SelectorInferenceEngine`, `CodeEmitter`, the action records | `agito-recorder`: `Recorder`, `js/recorder.js`, `capture::InputStateMachine`, `infer_selector`, `emit_test`, `Action` / `ActionKind` / `RecordedAction` |
 | `DomFingerprintBuilder`, `DomFingerprint`, `SelectorManifest`, `SelectorManifestWriter` | `agito_recorder::Fingerprint`, `SelectorManifest`, `manifest_path_for` |
 | `motus record` | `agito record` |
@@ -83,7 +84,6 @@ run real browser tests.
 
 - **Not yet ported:**
   - From the page: touch input, natural mouse motion, the cursor overlay.
-  - Permissions, geolocation, HTTP credentials.
   - Browser pool, heartbeat, and signal handlers.
   - The harness option `launch = fn`.
 - **Platforms:** Windows launches over a WebSocket port. The shared test browser is killed at
@@ -98,6 +98,13 @@ run real browser tests.
 - `text=` matches the innermost elements containing the text, not their ancestors too.
 - The pointer hit-test runs in the element's own tree, so elements inside shadow roots can be
   clicked.
+- `clear_permissions` resets only its own context; Motus's reset the browser's default
+  context. Grants to an origin add up, where each Motus grant replaced the origin's last.
+- `set_geolocation` moves every page of the context, open and future; Motus's set the first
+  page only, and failed with none open.
+- HTTP credentials are sent once per request, so a wrong password gets the `401` (Motus
+  answered every challenge), only to a server, not a proxy, and with `for_origin` only to
+  that origin.
 - `select_option` also matches by option label, and reads the selection back after setting
   every option.
 - History navigations (`go_back`, `go_forward`, `reload`) wait on the committed document's

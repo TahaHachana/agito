@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Added
+- Context state: `ContextOptions::permissions`, `geolocation` and `http_credentials`, with
+  `BrowserContext::grant_permissions` (to every origin or one, adding to earlier grants),
+  `clear_permissions`, `set_geolocation` (which moves open pages too) and `geolocation`.
+  Permissions take Permissions API names (`camera`, `clipboard-read`, ...) or Chrome's own;
+  unknown names and out-of-range positions are refused before the context is created.
+  `HttpCredentials` answer `401` challenges, once per request, and with `for_origin` only
+  for that origin. Unlike Motus, permissions are cleared only in their own context, and
+  the position applies to every page, not the first one.
 - `agito record` (in the new `agito-recorder` crate): opens a browser window, records what you
   do in it, and writes an `#[agito::test]` function, with a `<name>.selectors.json` manifest
   next to it listing each locator's line and a DOM fingerprint of its element. Clicks

@@ -191,8 +191,8 @@ and re-runs the affected tests, at about 10s per crash. What triggers it is not 
 
 The first four items are step 2 of the [order of work](#order-of-work).
 
-- **Context state:** permissions, geolocation and HTTP credentials. Storage state (to reuse a
-  login) and exposed functions are done.
+- **Context state:** done. Permissions, geolocation, HTTP credentials, storage state (to
+  reuse a login) and exposed functions.
 - **Input:** touch, natural mouse motion, and the cursor overlay.
 - **Browser management:** a browser pool, a heartbeat that notices frozen browsers, and
   signal handlers.

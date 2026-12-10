@@ -62,7 +62,7 @@ The ones most likely to matter:
 - **Firefox.** Motus drives it over WebDriver BiDi, but with large gaps of its own (no role
   locators, frames or MCP snapshots), so agito puts it off until there is demand.
 - **The visual runner,** and with it `check-selectors --interactive`.
-- Smaller gaps: permissions and geolocation, and touch input.
+- Smaller gaps: touch input.
 
 The [roadmap](https://github.com/TahaHachana/agito/blob/main/docs/roadmap.md) has the order of
 work.

@@ -76,6 +76,7 @@ pub mod locator;
 pub mod network;
 pub mod page;
 pub mod performance;
+mod permissions;
 pub mod plugin;
 pub mod selectors;
 pub mod storage;
@@ -89,7 +90,9 @@ pub mod testing;
 pub use agito_macros::{plugin, test};
 pub use agito_protocol as protocol;
 pub use browser::Browser;
-pub use context::{BrowserContext, ColorScheme, ContextOptions, Cookie, Viewport};
+pub use context::{
+    BrowserContext, ColorScheme, ContextOptions, Cookie, Geolocation, HttpCredentials, Viewport,
+};
 pub use error::{AssertionFailure, Error, ErrorKind, Result};
 pub use expect::{TextMatch, expect};
 pub use files::{Download, FileChooser, FilePayload, InputFiles};
