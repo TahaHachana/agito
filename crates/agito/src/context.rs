@@ -78,6 +78,97 @@ impl ColorScheme {
     }
 }
 
+/// A position reported to `navigator.geolocation`.
+///
+/// Pages only see it once the `geolocation` permission is granted: see
+/// [`ContextOptions::permissions`] and [`BrowserContext::grant_permissions`].
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Geolocation {
+    /// Degrees north, from -90 to 90.
+    pub latitude: f64,
+    /// Degrees east, from -180 to 180.
+    pub longitude: f64,
+    /// How far off the position may be, in meters; 0 or more.
+    pub accuracy: f64,
+}
+
+impl Geolocation {
+    /// A position with an accuracy of 0 meters.
+    pub fn new(latitude: f64, longitude: f64) -> Self {
+        Self {
+            latitude,
+            longitude,
+            accuracy: 0.0,
+        }
+    }
+
+    fn validate(&self) -> Result<()> {
+        let check = |name: &str, value: f64, min: f64, max: f64| {
+            if value.is_finite() && (min..=max).contains(&value) {
+                Ok(())
+            } else {
+                Err(Error::invalid_argument(format!(
+                    "geolocation {name} {value} is out of range; it must be from {min} to {max}"
+                )))
+            }
+        };
+        check("latitude", self.latitude, -90.0, 90.0)?;
+        check("longitude", self.longitude, -180.0, 180.0)?;
+        check("accuracy", self.accuracy, 0.0, f64::MAX)
+    }
+}
+
+/// A user name and password to answer HTTP authentication (`401` with `WWW-Authenticate`)
+/// with. Its [`Debug`] output leaves the password out.
+#[derive(Clone, PartialEq, Eq)]
+pub struct HttpCredentials {
+    /// The user name.
+    pub username: String,
+    /// The password.
+    pub password: String,
+    /// Send the credentials only to this origin, such as `https://intranet.test`. Other
+    /// origins asking for credentials are refused. `None` sends them to any origin that asks.
+    pub origin: Option<String>,
+}
+
+impl HttpCredentials {
+    /// Credentials sent to any origin that asks.
+    pub fn new(username: impl Into<String>, password: impl Into<String>) -> Self {
+        Self {
+            username: username.into(),
+            password: password.into(),
+            origin: None,
+        }
+    }
+
+    /// Sends the credentials only to `origin`, such as `https://intranet.test`.
+    pub fn for_origin(mut self, origin: impl Into<String>) -> Self {
+        self.origin = Some(origin.into());
+        self
+    }
+
+    /// Whether these credentials answer a challenge from `url`, a URL or an origin.
+    pub(crate) fn applies_to(&self, url: &str) -> bool {
+        let Some(origin) = &self.origin else {
+            return true;
+        };
+        match (url::Url::parse(url), url::Url::parse(origin)) {
+            (Ok(url), Ok(origin)) => url.origin() == origin.origin(),
+            _ => false,
+        }
+    }
+}
+
+impl std::fmt::Debug for HttpCredentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HttpCredentials")
+            .field("username", &self.username)
+            .field("password", &"<hidden>")
+            .field("origin", &self.origin)
+            .finish()
+    }
+}
+
 /// How to set up a context. [`Default`] applies `agito.config.json` and `AGITO_*` variables.
 #[derive(Debug, Clone)]
 pub struct ContextOptions {
@@ -116,6 +207,18 @@ pub struct ContextOptions {
     /// [`BrowserContext::coverage`] returns the total. `None` by default; `#[agito::test]`
     /// sets it from the `coverage` section of `agito.config.json`.
     pub coverage: Option<crate::coverage::CoverageOptions>,
+    /// Permissions granted to every origin, such as `geolocation` or `notifications`. See
+    /// [`BrowserContext::grant_permissions`] for the names.
+    pub permissions: Vec<String>,
+    /// The position `navigator.geolocation` reports; the machine's own when `None`. Pages see
+    /// it only with the `geolocation` permission. [`BrowserContext::set_geolocation`]
+    /// changes it.
+    pub geolocation: Option<Geolocation>,
+    /// Credentials to answer HTTP authentication with. A page whose credentials are refused,
+    /// or that are not sent to its origin, gets the `401` response; without credentials at
+    /// all the browser fails the navigation (`net::ERR_INVALID_AUTH_CREDENTIALS`). Every
+    /// request then goes through request interception, as with a route.
+    pub http_credentials: Option<HttpCredentials>,
 }
 
 impl Default for ContextOptions {
@@ -146,6 +249,9 @@ impl Default for ContextOptions {
             record_video: None,
             accessibility: crate::accessibility::AccessibilityOptions::default(),
             coverage: None,
+            permissions: Vec::new(),
+            geolocation: None,
+            http_credentials: None,
         }
     }
 }
@@ -153,6 +259,15 @@ impl Default for ContextOptions {
 impl ContextOptions {
     pub(crate) fn color_scheme_css(&self) -> Option<&'static str> {
         self.color_scheme.map(ColorScheme::as_css)
+    }
+
+    /// Checks what the browser would otherwise refuse only after the context exists.
+    pub(crate) fn validate(&self) -> Result<()> {
+        crate::permissions::permission_types(&self.permissions)?;
+        if let Some(geolocation) = &self.geolocation {
+            geolocation.validate()?;
+        }
+        Ok(())
     }
 }
 
@@ -246,6 +361,11 @@ pub(crate) struct ContextInner {
     pub downloads: Mutex<HashMap<String, Download>>,
     /// The coverage of the pages counted so far, for [`ContextOptions::coverage`].
     coverage: Mutex<crate::coverage::Coverage>,
+    /// The position pages report, from [`ContextOptions::geolocation`] until changed.
+    pub(crate) geolocation: Mutex<Option<Geolocation>>,
+    /// The permissions granted so far, by origin (`None` for every origin). The browser
+    /// replaces an origin's grants each time, so each grant sends all of them.
+    granted: Mutex<HashMap<Option<String>, Vec<cdp_browser::PermissionType>>>,
 }
 
 impl Drop for ContextInner {
@@ -307,7 +427,6 @@ impl BrowserContext {
             browser,
             id,
             adopted,
-            options,
             selectors: host.selectors(),
             hooks,
             accessibility_rules: host.accessibility_rules(),
@@ -327,6 +446,9 @@ impl BrowserContext {
             download_dir,
             downloads: Mutex::new(HashMap::new()),
             coverage: Mutex::new(crate::coverage::Coverage::default()),
+            geolocation: Mutex::new(options.geolocation),
+            granted: Mutex::new(HashMap::new()),
+            options,
         });
         Ok(Self { inner })
     }
@@ -831,6 +953,94 @@ impl BrowserContext {
         .await;
         let _ = page.close().await;
         written
+    }
+
+    /// Grants `permissions` to `origin` (such as `https://maps.test`), or to every origin when
+    /// `origin` is `None`, adding to what was granted before. The rest stay as the browser
+    /// has them: a headless browser denies a permission it would otherwise prompt for.
+    ///
+    /// Names are those of the Permissions API (`navigator.permissions.query`): `geolocation`,
+    /// `notifications`, `camera`, `microphone`, `clipboard-read`, `clipboard-write`, `midi`,
+    /// `midi-sysex`, `background-sync`, `periodic-background-sync`, `payment-handler`,
+    /// `storage-access`, `persistent-storage`, `local-fonts`, `idle-detection`,
+    /// `screen-wake-lock`, `system-wake-lock`, `window-management`, `keyboard-lock`,
+    /// `pointer-lock`, `local-network-access`, `nfc`, `display-capture`, `speaker-selection`,
+    /// and the sensors `accelerometer`, `gyroscope`, `magnetometer` and
+    /// `ambient-light-sensor`. Chrome's own names for its permission types (`videoCapture`,
+    /// `sensors`, ...) are accepted too.
+    ///
+    /// ```no_run
+    /// # async fn example(context: agito::BrowserContext) -> agito::Result<()> {
+    /// use agito::Geolocation;
+    ///
+    /// context.grant_permissions(&["geolocation"], Some("https://maps.test")).await?;
+    /// context.set_geolocation(Some(Geolocation::new(48.8584, 2.2945))).await?;
+    /// # Ok(()) }
+    /// ```
+    pub async fn grant_permissions(
+        &self,
+        permissions: &[impl AsRef<str>],
+        origin: Option<&str>,
+    ) -> Result<()> {
+        let types = crate::permissions::permission_types(permissions)?;
+        let origin = origin.map(|o| o.trim_end_matches('/').to_owned());
+        let all = {
+            let granted = self.inner.granted.lock().unwrap();
+            let mut all = granted.get(&origin).cloned().unwrap_or_default();
+            for t in types {
+                if !all.contains(&t) {
+                    all.push(t);
+                }
+            }
+            all
+        };
+        self.inner
+            .browser
+            .browser_session()
+            .send(&cdp_browser::GrantPermissionsParams {
+                permissions: all.clone(),
+                origin: origin.clone(),
+                browser_context_id: Some(self.inner.id.clone()),
+            })
+            .await?;
+        self.inner.granted.lock().unwrap().insert(origin, all);
+        Ok(())
+    }
+
+    /// Takes back every permission granted to this context, by
+    /// [`ContextOptions::permissions`] or [`grant_permissions`](Self::grant_permissions).
+    pub async fn clear_permissions(&self) -> Result<()> {
+        self.inner
+            .browser
+            .browser_session()
+            .send(&cdp_browser::ResetPermissionsParams {
+                browser_context_id: Some(self.inner.id.clone()),
+            })
+            .await?;
+        self.inner.granted.lock().unwrap().clear();
+        Ok(())
+    }
+
+    /// Changes the position `navigator.geolocation` reports in every page of the context,
+    /// open and future; `None` goes back to the machine's own. Pages see it only with the
+    /// `geolocation` permission.
+    pub async fn set_geolocation(&self, geolocation: Option<Geolocation>) -> Result<()> {
+        if let Some(g) = &geolocation {
+            g.validate()?;
+        }
+        *self.inner.geolocation.lock().unwrap() = geolocation;
+        for page in self.pages() {
+            match page.apply_geolocation(geolocation).await {
+                Err(e) if page.is_closed() || e.is_browser_lost() => {}
+                other => other?,
+            }
+        }
+        Ok(())
+    }
+
+    /// The position pages report, if one is set.
+    pub fn geolocation(&self) -> Option<Geolocation> {
+        *self.inner.geolocation.lock().unwrap()
     }
 
     /// What this context's automatic accessibility audits have found so far, each violation

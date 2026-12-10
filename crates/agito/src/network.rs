@@ -688,6 +688,44 @@ pub(crate) async fn handle_paused(
     }
 }
 
+/// What a session's `Fetch` domain is on for.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct FetchMode {
+    /// Requests pause for routes.
+    pub routes: bool,
+    /// Authentication challenges are answered with the context's credentials.
+    pub auth: bool,
+}
+
+/// The answer to an authentication challenge: the credentials, on the first try for a
+/// server they apply to. A second challenge for the same request means they were wrong, and
+/// the page gets the `401`. A proxy's challenge is left to the browser.
+pub(crate) fn answer_auth(
+    credentials: Option<&crate::context::HttpCredentials>,
+    event: &fetch::AuthRequiredEvent,
+    first_try: bool,
+) -> fetch::AuthChallengeResponse {
+    use fetch::AuthChallengeResponseResponse as Answer;
+    let respond = |response| fetch::AuthChallengeResponse {
+        response,
+        username: None,
+        password: None,
+    };
+    if event.auth_challenge.source == Some(fetch::AuthChallengeSource::Proxy) {
+        return respond(Answer::Default);
+    }
+    match credentials {
+        Some(c) if first_try && c.applies_to(&event.auth_challenge.origin) => {
+            fetch::AuthChallengeResponse {
+                response: Answer::ProvideCredentials,
+                username: Some(c.username.clone()),
+                password: Some(c.password.clone()),
+            }
+        }
+        _ => respond(Answer::CancelAuth),
+    }
+}
+
 /// A network event, for handlers and waiters.
 #[derive(Debug, Clone)]
 pub(crate) enum NetworkEvent {
@@ -703,8 +741,11 @@ pub(crate) struct NetworkState {
     /// Requests by id, while they are in flight.
     pub requests: HashMap<String, Request>,
     pub routes: Vec<RouteEntry>,
-    /// Sessions (by id; `""` for the page's own) with `Fetch` interception on.
-    pub fetch_sessions: HashSet<String>,
+    /// Sessions (by id; `""` for the page's own) with `Fetch` on, and what for.
+    pub fetch_sessions: HashMap<String, FetchMode>,
+    /// Requests already answered an authentication challenge: asked again, the credentials
+    /// were wrong.
+    pub auth_attempts: HashSet<String>,
     pub har: Option<HarRecorder>,
     /// A trace's own network log, kept apart from the page's HAR recording.
     pub trace_har: Option<HarRecorder>,

@@ -151,6 +151,7 @@ impl Browser {
 
     /// Opens a new, isolated context (its own cookies, storage and cache).
     pub async fn new_context(&self, options: ContextOptions) -> Result<BrowserContext> {
+        options.validate()?;
         let result = self
             .browser_session()
             .send(&target::CreateBrowserContextParams {
@@ -160,6 +161,7 @@ impl Browser {
             })
             .await?;
         let state = options.storage_state.clone();
+        let permissions = options.permissions.clone();
         let context =
             BrowserContext::create(self.clone(), result.browser_context_id, options).await?;
         self.inner
@@ -167,9 +169,16 @@ impl Browser {
             .lock()
             .unwrap()
             .push(Arc::downgrade(&context.inner));
-        if let Some(state) = state
-            && let Err(e) = context.set_storage_state(&state).await
-        {
+        let setup = async {
+            if !permissions.is_empty() {
+                context.grant_permissions(&permissions, None).await?;
+            }
+            if let Some(state) = state {
+                context.set_storage_state(&state).await?;
+            }
+            Ok::<_, crate::Error>(())
+        };
+        if let Err(e) = setup.await {
             let _ = context.close().await;
             return Err(e);
         }
@@ -182,10 +191,11 @@ impl Browser {
     /// context is not one agito uses.
     ///
     /// The context is adopted, not created: nothing is emulated on its pages (`options`'
-    /// viewport, user agent, locale, time zone, colour scheme, certificate errors and extra
-    /// headers are left out), its downloads are not redirected, and closing it lets go of it,
-    /// leaving its windows open. Timeouts and the rest of `options` apply. Asking again
-    /// returns the same context.
+    /// viewport, user agent, locale, time zone, colour scheme, geolocation, certificate errors
+    /// and extra headers are left out), no permissions are granted, its downloads are not
+    /// redirected, and closing it lets go of it, leaving its windows open. Timeouts and the
+    /// rest of `options`, HTTP credentials included, apply. Asking again returns the same
+    /// context.
     pub async fn default_context(&self, options: ContextOptions) -> Result<BrowserContext> {
         if let Some(adopted) = self.contexts().into_iter().find(|c| c.inner.adopted) {
             return Ok(adopted);
@@ -218,6 +228,8 @@ impl Browser {
             color_scheme: None,
             ignore_https_errors: false,
             extra_http_headers: Default::default(),
+            geolocation: None,
+            permissions: Vec::new(),
             ..options
         };
         let context = BrowserContext::create_with(self.clone(), id.clone(), options, true).await?;

@@ -44,6 +44,9 @@ what the test needs:
 | `action_timeout` | 30s | The default timeout for [actions](actions.md#timeouts) |
 | `navigation_timeout` | 30s | The default timeout for navigations |
 | `storage_state` | none | Cookies and local storage to start with: see [Signing in once](#signing-in-once) |
+| `permissions` | none | Permissions granted to every origin: see [Permissions and geolocation](#permissions-and-geolocation) |
+| `geolocation` | none | The position `navigator.geolocation` reports |
+| `http_credentials` | none | A user name and password for HTTP authentication: see [HTTP authentication](#http-authentication) |
 
 Outside tests, the same options go to `browser.new_context(options)` or
 `browser.new_page(options)`.
@@ -121,3 +124,56 @@ Some things to know:
   it, so it is not the storage that origin has on its own, and cannot be set again the same
   way. Cookies are saved whoever set them.
 - **Session storage is not saved,** as it belongs to a single tab.
+
+## Permissions and geolocation
+
+A headless browser denies what it would ask a person for, such as the position or
+notifications. Grant permissions to every origin with `ContextOptions::permissions`, or to one
+origin at a time:
+
+```rust,ignore
+use agito::Geolocation;
+
+context.grant_permissions(&["geolocation"], Some("https://maps.test")).await?;
+context.set_geolocation(Some(Geolocation::new(48.8584, 2.2945))).await?;
+
+page.goto("https://maps.test/").await?;
+// navigator.geolocation now reports the Eiffel Tower.
+
+context.clear_permissions().await?;
+```
+
+Permission names are the Permissions API's (`geolocation`, `notifications`, `camera`,
+`microphone`, `clipboard-read`, `clipboard-write`, ...); an unknown name is an error. Grants
+add up: granting `notifications` to an origin that has `geolocation` keeps both.
+`clear_permissions` takes back everything granted, the options' grants included.
+
+The position comes from `ContextOptions::geolocation` or `set_geolocation`, which changes it in
+the pages already open as well as in new ones; `None` goes back to the machine's own. A page
+reads it only with the `geolocation` permission.
+
+## HTTP authentication
+
+For a site behind HTTP authentication (a `401` with `WWW-Authenticate`), give the context
+credentials, and every challenge is answered with them:
+
+```rust,ignore
+use agito::{ContextOptions, HttpCredentials};
+
+fn intranet() -> ContextOptions {
+    ContextOptions {
+        http_credentials: Some(
+            HttpCredentials::new("tester", "s3cret").for_origin("https://intranet.test"),
+        ),
+        ..ContextOptions::default()
+    }
+}
+```
+
+- **Limit them to an origin** with `for_origin`, so a third-party page that asks does not get
+  them. Without it, any origin that asks does.
+- **Wrong credentials are tried once.** The page then gets the `401` response, as it does
+  when they are not sent to its origin. With no credentials at all, Chrome fails the
+  navigation with `net::ERR_INVALID_AUTH_CREDENTIALS`.
+- **Every request is intercepted,** as with a [route](network.md): Chrome only answers a
+  challenge for a request that is paused.

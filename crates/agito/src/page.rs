@@ -16,7 +16,7 @@ use serde_json::Value;
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio::task::JoinHandle;
 
-use crate::context::{BrowserContext, Viewport};
+use crate::context::{BrowserContext, Geolocation, Viewport};
 use crate::error::{Error, ErrorKind, Result};
 use crate::files::{Download, FileChooser};
 use crate::frame::{Frame, FrameLocator};
@@ -532,6 +532,7 @@ const PAGE_EVENTS: &[&str] = &[
     "Network.loadingFinished",
     "Network.loadingFailed",
     "Fetch.requestPaused",
+    "Fetch.authRequired",
     "Target.attachedToTarget",
     "Target.detachedFromTarget",
     "Page.fileChooserOpened",
@@ -679,6 +680,10 @@ impl Page {
                 s,
                 security::SetIgnoreCertificateErrorsParams { ignore: true },
             ));
+        }
+        let geolocation = *page.inner.context.inner.geolocation.lock().unwrap();
+        if let Some(geolocation) = geolocation {
+            batch.push(step(s, geolocation_params(geolocation)));
         }
         if !options.extra_http_headers.is_empty() {
             batch.push(step(
@@ -1714,34 +1719,25 @@ impl Page {
     }
 
     pub(crate) async fn sync_fetch_on(&self, session: &Arc<dyn Session>) -> Result<()> {
-        let want = !self.inner.network.lock().unwrap().routes.is_empty()
-            || !self.inner.context.inner.routes.lock().unwrap().is_empty();
+        let want = crate::network::FetchMode {
+            routes: !self.inner.network.lock().unwrap().routes.is_empty()
+                || !self.inner.context.inner.routes.lock().unwrap().is_empty(),
+            auth: self.inner.context.options().http_credentials.is_some(),
+        };
         let key = session.session_id().unwrap_or_default().to_owned();
-        let enabled = self
+        let current = self
             .inner
             .network
             .lock()
             .unwrap()
             .fetch_sessions
-            .contains(&key);
-        if want && !enabled {
-            session
-                .send(&fetch::EnableParams {
-                    patterns: Some(vec![fetch::RequestPattern {
-                        url_pattern: Some("*".into()),
-                        resource_type: None,
-                        request_stage: Some(fetch::RequestStage::Request),
-                    }]),
-                    handle_auth_requests: None,
-                })
-                .await?;
-            self.inner
-                .network
-                .lock()
-                .unwrap()
-                .fetch_sessions
-                .insert(key);
-        } else if !want && enabled {
+            .get(&key)
+            .copied()
+            .unwrap_or_default();
+        if want == current {
+            return Ok(());
+        }
+        if want == crate::network::FetchMode::default() {
             session.send(&fetch::DisableParams::default()).await?;
             self.inner
                 .network
@@ -1749,6 +1745,42 @@ impl Page {
                 .unwrap()
                 .fetch_sessions
                 .remove(&key);
+            return Ok(());
+        }
+        // Enabling again changes what it is on for. Chrome answers auth challenges only for
+        // paused requests, so credentials pause every request too; one no route matches
+        // goes on at once.
+        session
+            .send(&fetch::EnableParams {
+                patterns: Some(vec![fetch::RequestPattern {
+                    url_pattern: Some("*".into()),
+                    resource_type: None,
+                    request_stage: Some(fetch::RequestStage::Request),
+                }]),
+                handle_auth_requests: want.auth.then_some(true),
+            })
+            .await?;
+        self.inner
+            .network
+            .lock()
+            .unwrap()
+            .fetch_sessions
+            .insert(key, want);
+        Ok(())
+    }
+
+    /// Sets, or with `None` clears, the position the page reports.
+    pub(crate) async fn apply_geolocation(&self, geolocation: Option<Geolocation>) -> Result<()> {
+        match geolocation {
+            Some(g) => {
+                self.inner.session.send(&geolocation_params(g)).await?;
+            }
+            None => {
+                self.inner
+                    .session
+                    .send(&emulation::ClearGeolocationOverrideParams {})
+                    .await?;
+            }
         }
         Ok(())
     }
@@ -1885,6 +1917,15 @@ fn auto_attach_params() -> target::SetAutoAttachParams {
 async fn attach_iframes(session: &Arc<dyn Session>) -> Result<()> {
     session.send(&auto_attach_params()).await?;
     Ok(())
+}
+
+fn geolocation_params(g: Geolocation) -> emulation::SetGeolocationOverrideParams {
+    emulation::SetGeolocationOverrideParams {
+        latitude: Some(g.latitude),
+        longitude: Some(g.longitude),
+        accuracy: Some(g.accuracy),
+        ..Default::default()
+    }
 }
 
 fn viewport_params(viewport: Viewport) -> emulation::SetDeviceMetricsOverrideParams {
@@ -2283,6 +2324,31 @@ async fn event_pump(
                     e,
                     route,
                 ));
+            }
+            "Fetch.authRequired" => {
+                let Ok(e) = serde_json::from_value::<fetch::AuthRequiredEvent>(params) else {
+                    continue;
+                };
+                let first_try = inner
+                    .network
+                    .lock()
+                    .unwrap()
+                    .auth_attempts
+                    .insert(e.request_id.clone());
+                let answer = crate::network::answer_auth(
+                    inner.context.options().http_credentials.as_ref(),
+                    &e,
+                    first_try,
+                );
+                let session = session.clone();
+                tokio::spawn(async move {
+                    let _ = session
+                        .send(&fetch::ContinueWithAuthParams {
+                            request_id: e.request_id,
+                            auth_challenge_response: answer,
+                        })
+                        .await;
+                });
             }
             "Runtime.consoleAPICalled" => {
                 let Ok(e) = serde_json::from_value::<runtime::ConsoleAPICalledEvent>(params) else {
