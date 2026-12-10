@@ -2,7 +2,7 @@
   "version": 18,
   "metadata": {
     "instance_id": "ec466d31-9173-4fee-94fe-f525d1a7bbc7",
-    "saved_at": "2026-12-10T06:09:45.045730251Z",
+    "saved_at": "2026-12-10T06:54:18.675883875Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -498,6 +498,28 @@
         "status": "Todo",
         "title": "Resolve a locator chain in a fixed number of round trips",
         "updated_at": "2026-12-09T07:06:31.369521011Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 22,
+        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
+        "completed_at": null,
+        "created_at": "2026-12-10T06:54:18.675692297Z",
+        "description": "`agito-samples::book::recording_round_trips` failed once in CI on PR #35 (run 48485473940, 2026-12-10) and passed when the job was re-run with no changes. Main had passed every run since phase 8, and the test passes locally (5 out of 5). The recorder wrote the shop's Search button as `css=main > form > button` instead of the checked-in `text=Search`.\n\nCause: `Resolver::learn` (crates/agito-recorder/src/recorder.rs) starts selector inference on `mousedown`, but `infer_selector` → `first_unique` runs asynchronously. Each strategy's `generate`, and then `matches_once` (a `page.locator(..).count()`), make round trips to the live page. A click on a submit button finishes on mouse-up and navigates. On a slow runner the uniqueness check therefore runs against the results page, where `text=Search` presumably matches more than once (not confirmed), so inference falls through to the CSS path.\n\nFix ideas:\n- Snapshot what inference needs in the page at `mousedown`, in recorder.js. Either compute candidate selectors and their match counts in one in-page call, or have the injected script hold the event until inference answers.\n- Or check that the document is still the one the event came from (loader id or the recorder's document number) before accepting a uniqueness result, and fall back to the fingerprint otherwise.\n\nAdd a test that makes the navigation fast or the inference slow, so the race is reproducible.",
+        "due_date": null,
+        "id": "d3a5fbf1-5ee3-426d-b357-ac972dbe0c41",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 15,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Todo",
+        "title": "Recorder: infer a click's selector before the page navigates away",
+        "updated_at": "2026-12-10T06:54:18.675692297Z"
       }
     ],
     "columns": [
@@ -563,7 +585,7 @@
     "labels": [],
     "prefixes": [
       {
-        "card_counter": 21,
+        "card_counter": 22,
         "name": "task",
         "sprint_counter": 0
       }
