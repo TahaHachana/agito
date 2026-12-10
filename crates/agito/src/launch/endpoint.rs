@@ -40,7 +40,7 @@ pub async fn wait_for_ws_endpoint(host: &str, port: u16, timeout: Duration) -> R
     .into())
 }
 
-/// Resolves what a user passed to `connect`: a `ws://` URL is used as-is; an `http://` URL is
+/// Resolves what a user passed to `connect`: a `ws://` or `wss://` URL is used as-is; an `http://` URL is
 /// asked for its WebSocket endpoint.
 pub async fn resolve_endpoint(endpoint: &str, timeout: Duration) -> Result<String> {
     if endpoint.starts_with("ws://") || endpoint.starts_with("wss://") {
@@ -49,16 +49,14 @@ pub async fn resolve_endpoint(endpoint: &str, timeout: Duration) -> Result<Strin
     let rest = endpoint
         .strip_prefix("http://")
         .ok_or_else(|| {
-            Error::invalid_argument(format!(
-                "'{endpoint}' is not a valid browser endpoint. Expected a CDP WebSocket URL or an HTTP debugging endpoint such as http://127.0.0.1:9222."
-            ))
+            Error::invalid_argument("Expected a CDP WebSocket URL or an HTTP debugging endpoint such as http://127.0.0.1:9222.")
         })?;
     let authority = rest.split('/').next().unwrap_or(rest);
     let (host, port) = match authority.rsplit_once(':') {
         Some((h, p)) => (
             h,
             p.parse::<u16>()
-                .map_err(|_| Error::invalid_argument(format!("bad port in '{endpoint}'")))?,
+                .map_err(|_| Error::invalid_argument("bad port in HTTP debugging endpoint"))?,
         ),
         None => (authority, 80),
     };
