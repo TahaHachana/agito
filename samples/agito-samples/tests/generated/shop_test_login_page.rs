@@ -48,7 +48,7 @@ impl ShopTestLoginPage {
     }
 
     pub fn sign_in_button(&self) -> Locator {
-        self.page.locator("css=#login > button")
+        self.page.locator("text=Sign in")
     }
 
     // Form actions
