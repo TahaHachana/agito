@@ -481,3 +481,52 @@ async fn opening_another_page_does_not_stall_this_one(
     assert_eq!(visible, "visible");
     Ok(())
 }
+
+#[agito::test]
+async fn text_selectors_match_like_get_by_text(page: Page) -> agito::Result<()> {
+    let base = serve(&[(
+        "/",
+        200,
+        "<!doctype html><html><head><title>Sign in</title></head><body>\
+         <noscript>Sign in</noscript><button id=b>Sign in</button>\
+         <p id=w>Hello   <b>World</b></p><input id=go type=submit value=Go>\
+         <span id=s>Save</span><span id=sd>Save draft</span>\
+         <template><i>Sign in</i></template></body></html>",
+    )])
+    .await;
+    page.goto(&base).await?;
+    let ids = |selector: &'static str| {
+        let page = page.clone();
+        async move {
+            let mut ids = Vec::new();
+            for element in page.locator(selector).all().await? {
+                ids.push(element.get_attribute("id").await?.unwrap_or_default());
+            }
+            Ok::<_, agito::Error>(ids)
+        }
+    };
+    assert_eq!(ids("text=Sign in").await?, ["b"]);
+    assert_eq!(ids("text=sign IN").await?, ["b"]);
+    assert_eq!(ids("text=\"sign in\"").await?, Vec::<String>::new());
+    assert_eq!(ids("text=Hello World").await?, ["w"]);
+    assert_eq!(ids("text=\"Hello World\"").await?, ["w"]);
+    assert_eq!(ids("text=Go").await?, ["go"]);
+    assert_eq!(ids("text=Save").await?, ["s", "sd"]);
+    assert_eq!(ids("text=\"Save\"").await?, ["s"]);
+    assert_eq!(ids("text=").await?, Vec::<String>::new());
+    assert_eq!(ids("text=\"\"").await?, Vec::<String>::new());
+
+    // Generated selectors find their own element, quoted when the text alone is ambiguous.
+    let text = page.context().selectors().get("text").unwrap();
+    for (id, want) in [
+        ("b", "text=Sign in"),
+        ("w", "text=Hello World"),
+        ("go", "text=Go"),
+        ("s", "text=\"Save\""),
+        ("sd", "text=Save draft"),
+    ] {
+        let element = page.locator(&format!("#{id}")).element_handle().await?;
+        assert_eq!(text.generate(&element).await?.as_deref(), Some(want));
+    }
+    Ok(())
+}

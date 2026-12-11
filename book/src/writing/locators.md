@@ -39,7 +39,7 @@ These exist on `Page`, `Frame` and `FrameLocator`.
 |---|---|
 | (none) or `css=` | A CSS selector |
 | `xpath=` | An XPath expression |
-| `text=` | The innermost elements containing the text |
+| `text=` | As `get_by_text`: `text=Save` contains the text in any case, `text="Save"` is exactly it |
 | `role=` | An ARIA role, with an optional name: `role=button[name="Save"]` |
 | `data-testid=` | The `data-testid` attribute |
 

@@ -95,7 +95,6 @@ run real browser tests.
 - Unknown CDP enum values decode to `UnrecognizedValue`.
 - Locator refinements apply in the order chained. In Motus, `HasText` and `Nth` applied to
   the final element set wherever they were written.
-- `text=` matches the innermost elements containing the text, not their ancestors too.
 - The pointer hit-test runs in the element's own tree, so elements inside shadow roots can be
   clicked.
 - `clear_permissions` resets only its own context; Motus's reset the browser's default
