@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "ec466d31-9173-4fee-94fe-f525d1a7bbc7",
-    "saved_at": "2026-12-10T06:54:18.675883875Z",
+    "instance_id": "320ea313-f705-4524-99a4-b8ac6ec2b8b9",
+    "saved_at": "2026-12-11T06:13:22.167118040Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -54,15 +54,16 @@
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 8,
+        "card_number": 15,
         "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
         "completed_at": null,
-        "created_at": "2026-12-03T07:04:07.656364508Z",
-        "description": "Remaining phase 1-4 gap. Storage state is already done. Exposed bindings were done with phase 8 increment A (task 4), as `Page::expose_function` / `BrowserContext::expose_function`.",
+        "created_at": "2026-12-09T07:06:31.339843364Z",
+        "description": "Motus 1.2.0 (commit 1f94131, \"Match text= selectors on the innermost element holding the text\") made `text=X` resolve exactly as `GetByText(X)` and `text=\"X\"` as `GetByText(X, exact: true)`. agito's `get_by_text` (js/get_by.js) already follows those rules, but `TextStrategy` in crates/agito/src/selectors.rs still has Motus's old matching. A probe on 2026-12-09 found:\n\n- `text=Sign in` matched 3 elements: the `<title>` (in pierce mode the walk starts at `document`, head included), a `<noscript>` and the button. Only SCRIPT/STYLE are skipped, not NOSCRIPT/TEMPLATE or the head.\n- Matching is case-sensitive and on raw `textContent` (`text=sign in` → 0; `Hello   World` → 0). Quoted text compares `trim()` without collapsing whitespace.\n- Value buttons (`<input type=submit value=Go>`) are not matched by their value.\n- An empty `text=` matched every leaf (6), where it should match nothing.\n\nFix: make `TextStrategy::resolve` delegate to the get_by.js text path (`_text=` with `i`/`s` flags), so the two always agree. Check that `TextStrategy::generate` still emits selectors that find their own element (collapse whitespace, and quote when the text is ambiguous as a substring). This matters most because `text=` is what `agito record`, `agito codegen`, check-selectors repairs and the MCP tools generate. Re-check the recorder/codegen goldens and the analysis tests. It changes behaviour, so it needs a changelog entry.",
         "due_date": null,
-        "id": "de72dda4-ec7e-4224-8a67-76d4a18f9501",
+        "id": "9630d1bb-1b3b-4290-927f-b9605e18d369",
         "labels": [
-          "gap"
+          "gap",
+          "motus-1.2"
         ],
         "points": null,
         "position": 0,
@@ -71,8 +72,8 @@
         "sprint_id": null,
         "sprint_logs": [],
         "status": "InProgress",
-        "title": "Context state: permissions, geolocation, HTTP credentials",
-        "updated_at": "2026-12-10T06:09:45.045437622Z"
+        "title": "text= selectors: match like get_by_text",
+        "updated_at": "2026-12-11T06:13:22.166939818Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -208,6 +209,28 @@
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 8,
+        "column_id": "4b98d97a-1607-4aea-b64c-8657dcb4ffda",
+        "completed_at": "2026-12-11T06:13:22.148019929Z",
+        "created_at": "2026-12-03T07:04:07.656364508Z",
+        "description": "Remaining phase 1-4 gap. Storage state is already done. Exposed bindings were done with phase 8 increment A (task 4), as `Page::expose_function` / `BrowserContext::expose_function`.",
+        "due_date": null,
+        "id": "de72dda4-ec7e-4224-8a67-76d4a18f9501",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 5,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Done",
+        "title": "Context state: permissions, geolocation, HTTP credentials",
+        "updated_at": "2026-12-11T06:13:22.148019813Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
         "card_number": 9,
         "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
         "completed_at": null,
@@ -337,29 +360,6 @@
         "status": "Todo",
         "title": "Chrome for Testing 158 intermittent SIGTRAP crash",
         "updated_at": "2026-12-03T07:04:07.704517186Z"
-      },
-      {
-        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 15,
-        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
-        "completed_at": null,
-        "created_at": "2026-12-09T07:06:31.339843364Z",
-        "description": "Motus 1.2.0 (commit 1f94131, \"Match text= selectors on the innermost element holding the text\") made `text=X` resolve exactly as `GetByText(X)` and `text=\"X\"` as `GetByText(X, exact: true)`. agito's `get_by_text` (js/get_by.js) already follows those rules, but `TextStrategy` in crates/agito/src/selectors.rs still has Motus's old matching. A probe on 2026-12-09 found:\n\n- `text=Sign in` matched 3 elements: the `<title>` (in pierce mode the walk starts at `document`, head included), a `<noscript>` and the button. Only SCRIPT/STYLE are skipped, not NOSCRIPT/TEMPLATE or the head.\n- Matching is case-sensitive and on raw `textContent` (`text=sign in` → 0; `Hello   World` → 0). Quoted text compares `trim()` without collapsing whitespace.\n- Value buttons (`<input type=submit value=Go>`) are not matched by their value.\n- An empty `text=` matched every leaf (6), where it should match nothing.\n\nFix: make `TextStrategy::resolve` delegate to the get_by.js text path (`_text=` with `i`/`s` flags), so the two always agree. Check that `TextStrategy::generate` still emits selectors that find their own element (collapse whitespace, and quote when the text is ambiguous as a substring). This matters most because `text=` is what `agito record`, `agito codegen`, check-selectors repairs and the MCP tools generate. Re-check the recorder/codegen goldens and the analysis tests. It changes behaviour, so it needs a changelog entry.",
-        "due_date": null,
-        "id": "9630d1bb-1b3b-4290-927f-b9605e18d369",
-        "labels": [
-          "gap",
-          "motus-1.2"
-        ],
-        "points": null,
-        "position": 9,
-        "prefix": "task",
-        "priority": "Medium",
-        "sprint_id": null,
-        "sprint_logs": [],
-        "status": "Todo",
-        "title": "text= selectors: match like get_by_text",
-        "updated_at": "2026-12-09T07:06:31.339843364Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
