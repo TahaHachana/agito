@@ -59,6 +59,11 @@
   It collapses whitespace in the text it generates, and quotes the text (`text="Save"`)
   when it is also part of other elements' text, so `agito record`, `agito codegen`,
   `agito check-selectors` and the MCP tools pick `text=` selectors more often.
+- Errors from `connect` (and `agito record`/`agito codegen --connect`, and the MCP server's
+  `--connect`) name the endpoint by scheme, host and port only, as in Motus 1.2, so the
+  `?token=...` a hosted browser hands out, `user:pass@` and the `/devtools/browser/<id>`
+  path stay out of CI logs. The protocol log's `open cdp-ws` line no longer keeps
+  credentials or a query either, and now starts with the scheme (`ws://127.0.0.1:9222`).
 
 ## 0.4.0 (2026-12-06)
 

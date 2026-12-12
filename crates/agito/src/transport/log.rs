@@ -272,11 +272,25 @@ impl ProtocolLog {
     }
 }
 
-/// `ws://host:port/devtools/browser/<id>` as `host:port`: the path is what lets anyone drive the
-/// browser, so it stays out of the log.
+/// An endpoint by its scheme, host and port only, for errors and the protocol log.
+///
+/// The rest can let anyone drive the browser: the `/devtools/browser/<id>` path, a hosted
+/// browser's `?token=...`, or `user:pass@`. Errors end up in CI logs, where secret masking
+/// does not know these, so they never name more than this. Text that is not a URL is cut
+/// the same way rather than echoed.
 pub(crate) fn describe_endpoint(url: &str) -> String {
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
-    rest.split('/').next().unwrap_or(rest).to_owned()
+    let (scheme, rest) = match url.split_once("://") {
+        Some((scheme, rest)) => (Some(scheme), rest),
+        None => (None, url),
+    };
+    let authority = rest.split(['/', '\\', '?', '#']).next().unwrap_or_default();
+    let host = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host);
+    match scheme {
+        Some(scheme) => format!("{scheme}://{host}"),
+        None => host.to_owned(),
+    }
 }
 
 enum Message {
@@ -721,12 +735,29 @@ mod tests {
     }
 
     #[test]
-    fn endpoints_keep_host_and_port_only() {
+    fn endpoints_keep_scheme_host_and_port_only() {
         assert_eq!(
             describe_endpoint("ws://127.0.0.1:9222/devtools/browser/0b1c-secret"),
-            "127.0.0.1:9222"
+            "ws://127.0.0.1:9222"
         );
-        assert_eq!(describe_endpoint("http://localhost:9222"), "localhost:9222");
+        assert_eq!(
+            describe_endpoint("http://localhost:9222"),
+            "http://localhost:9222"
+        );
+        assert_eq!(
+            describe_endpoint("wss://user:pass@host/x?token=y"),
+            "wss://host"
+        );
+        assert_eq!(describe_endpoint("wss://host?token=y"), "wss://host");
+        assert_eq!(
+            describe_endpoint("wss://host:443#token=y"),
+            "wss://host:443"
+        );
+        assert_eq!(describe_endpoint("ws://host\\secret"), "ws://host");
+        assert_eq!(describe_endpoint("wss://[::1]:9222/x"), "wss://[::1]:9222");
+        // Not URLs: still nothing past the host.
+        assert_eq!(describe_endpoint("user:pw@host:9222/x"), "host:9222");
+        assert_eq!(describe_endpoint("host?token=y"), "host");
     }
 
     #[test]
