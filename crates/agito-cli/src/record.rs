@@ -81,7 +81,7 @@ pub async fn record(args: RecordArgs) -> Result<()> {
     let browser = match &args.connect {
         Some(endpoint) => agito::connect(endpoint, ConnectOptions::default())
             .await
-            .with_context(|| format!("could not connect to {endpoint}"))?,
+            .context("could not connect to the browser")?,
         None => agito::launch(LaunchOptions {
             headless: args.headless,
             ..Default::default()

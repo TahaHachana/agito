@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "320ea313-f705-4524-99a4-b8ac6ec2b8b9",
-    "saved_at": "2026-12-11T06:13:22.167118040Z",
+    "instance_id": "f5f9382d-bb34-4f0f-a996-aa0f3bf2aaf0",
+    "saved_at": "2026-12-12T06:14:20.757782782Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -54,13 +54,13 @@
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 15,
+        "card_number": 16,
         "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
         "completed_at": null,
-        "created_at": "2026-12-09T07:06:31.339843364Z",
-        "description": "Motus 1.2.0 (commit 1f94131, \"Match text= selectors on the innermost element holding the text\") made `text=X` resolve exactly as `GetByText(X)` and `text=\"X\"` as `GetByText(X, exact: true)`. agito's `get_by_text` (js/get_by.js) already follows those rules, but `TextStrategy` in crates/agito/src/selectors.rs still has Motus's old matching. A probe on 2026-12-09 found:\n\n- `text=Sign in` matched 3 elements: the `<title>` (in pierce mode the walk starts at `document`, head included), a `<noscript>` and the button. Only SCRIPT/STYLE are skipped, not NOSCRIPT/TEMPLATE or the head.\n- Matching is case-sensitive and on raw `textContent` (`text=sign in` → 0; `Hello   World` → 0). Quoted text compares `trim()` without collapsing whitespace.\n- Value buttons (`<input type=submit value=Go>`) are not matched by their value.\n- An empty `text=` matched every leaf (6), where it should match nothing.\n\nFix: make `TextStrategy::resolve` delegate to the get_by.js text path (`_text=` with `i`/`s` flags), so the two always agree. Check that `TextStrategy::generate` still emits selectors that find their own element (collapse whitespace, and quote when the text is ambiguous as a substring). This matters most because `text=` is what `agito record`, `agito codegen`, check-selectors repairs and the MCP tools generate. Re-check the recorder/codegen goldens and the analysis tests. It changes behaviour, so it needs a changelog entry.",
+        "created_at": "2026-12-09T07:06:31.348106792Z",
+        "description": "Motus 1.2.0: \"Connect errors keep an access token out\". Connect errors name an endpoint by scheme, host and port only, because hosted browsers hand out `wss://host?token=...` URLs that otherwise end up in CI logs past secret masking.\n\nIn agito:\n- crates/agito/src/launch/mod.rs `connect`: both \"Did not finish connecting to {endpoint} within ...\" errors print the endpoint in full.\n- crates/agito/src/transport/ws.rs:25 (\"could not connect to {endpoint}: {e}\") and the errors in launch/endpoint.rs also print it.\n- `describe_endpoint` (transport/log.rs:277), used for the protocol log's header, keeps `user:pass@`. For a URL with no path it keeps `?token=...` too, since it only cuts at the first `/`.\n\nFix: one helper that parses the URL and returns `scheme://host:port`, used in every error and in the log header. Add tests for `wss://user:pass@host/x?token=y` and `wss://host?token=y`. Check whether tungstenite's own error text echoes the URL.",
         "due_date": null,
-        "id": "9630d1bb-1b3b-4290-927f-b9605e18d369",
+        "id": "2999603d-3802-4110-89e6-de732616e9ab",
         "labels": [
           "gap",
           "motus-1.2"
@@ -72,8 +72,8 @@
         "sprint_id": null,
         "sprint_logs": [],
         "status": "InProgress",
-        "title": "text= selectors: match like get_by_text",
-        "updated_at": "2026-12-11T06:13:22.166939818Z"
+        "title": "Keep tokens and credentials out of connect errors and the protocol log",
+        "updated_at": "2026-12-12T06:14:20.757708787Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -275,6 +275,29 @@
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 15,
+        "column_id": "4b98d97a-1607-4aea-b64c-8657dcb4ffda",
+        "completed_at": "2026-12-12T06:14:20.747933527Z",
+        "created_at": "2026-12-09T07:06:31.339843364Z",
+        "description": "Motus 1.2.0 (commit 1f94131, \"Match text= selectors on the innermost element holding the text\") made `text=X` resolve exactly as `GetByText(X)` and `text=\"X\"` as `GetByText(X, exact: true)`. agito's `get_by_text` (js/get_by.js) already follows those rules, but `TextStrategy` in crates/agito/src/selectors.rs still has Motus's old matching. A probe on 2026-12-09 found:\n\n- `text=Sign in` matched 3 elements: the `<title>` (in pierce mode the walk starts at `document`, head included), a `<noscript>` and the button. Only SCRIPT/STYLE are skipped, not NOSCRIPT/TEMPLATE or the head.\n- Matching is case-sensitive and on raw `textContent` (`text=sign in` → 0; `Hello   World` → 0). Quoted text compares `trim()` without collapsing whitespace.\n- Value buttons (`<input type=submit value=Go>`) are not matched by their value.\n- An empty `text=` matched every leaf (6), where it should match nothing.\n\nFix: make `TextStrategy::resolve` delegate to the get_by.js text path (`_text=` with `i`/`s` flags), so the two always agree. Check that `TextStrategy::generate` still emits selectors that find their own element (collapse whitespace, and quote when the text is ambiguous as a substring). This matters most because `text=` is what `agito record`, `agito codegen`, check-selectors repairs and the MCP tools generate. Re-check the recorder/codegen goldens and the analysis tests. It changes behaviour, so it needs a changelog entry.",
+        "due_date": null,
+        "id": "9630d1bb-1b3b-4290-927f-b9605e18d369",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 6,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Done",
+        "title": "text= selectors: match like get_by_text",
+        "updated_at": "2026-12-12T06:14:20.747933431Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
         "card_number": 11,
         "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
         "completed_at": null,
@@ -360,29 +383,6 @@
         "status": "Todo",
         "title": "Chrome for Testing 158 intermittent SIGTRAP crash",
         "updated_at": "2026-12-03T07:04:07.704517186Z"
-      },
-      {
-        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 16,
-        "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
-        "completed_at": null,
-        "created_at": "2026-12-09T07:06:31.348106792Z",
-        "description": "Motus 1.2.0: \"Connect errors keep an access token out\". Connect errors name an endpoint by scheme, host and port only, because hosted browsers hand out `wss://host?token=...` URLs that otherwise end up in CI logs past secret masking.\n\nIn agito:\n- crates/agito/src/launch/mod.rs `connect`: both \"Did not finish connecting to {endpoint} within ...\" errors print the endpoint in full.\n- crates/agito/src/transport/ws.rs:25 (\"could not connect to {endpoint}: {e}\") and the errors in launch/endpoint.rs also print it.\n- `describe_endpoint` (transport/log.rs:277), used for the protocol log's header, keeps `user:pass@`. For a URL with no path it keeps `?token=...` too, since it only cuts at the first `/`.\n\nFix: one helper that parses the URL and returns `scheme://host:port`, used in every error and in the log header. Add tests for `wss://user:pass@host/x?token=y` and `wss://host?token=y`. Check whether tungstenite's own error text echoes the URL.",
-        "due_date": null,
-        "id": "2999603d-3802-4110-89e6-de732616e9ab",
-        "labels": [
-          "gap",
-          "motus-1.2"
-        ],
-        "points": null,
-        "position": 10,
-        "prefix": "task",
-        "priority": "Medium",
-        "sprint_id": null,
-        "sprint_logs": [],
-        "status": "Todo",
-        "title": "Keep tokens and credentials out of connect errors and the protocol log",
-        "updated_at": "2026-12-09T07:06:31.348106792Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",

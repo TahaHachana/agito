@@ -6,6 +6,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
 use crate::error::{Error, ErrorKind, Result};
+use crate::transport::log::describe_endpoint;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(1);
@@ -46,19 +47,19 @@ pub async fn resolve_endpoint(endpoint: &str, timeout: Duration) -> Result<Strin
     if endpoint.starts_with("ws://") || endpoint.starts_with("wss://") {
         return Ok(endpoint.to_owned());
     }
-    let rest = endpoint
-        .strip_prefix("http://")
-        .ok_or_else(|| {
-            Error::invalid_argument(format!(
-                "'{endpoint}' is not a valid browser endpoint. Expected a CDP WebSocket URL or an HTTP debugging endpoint such as http://127.0.0.1:9222."
-            ))
-        })?;
-    let authority = rest.split('/').next().unwrap_or(rest);
+    // Errors name the endpoint by scheme, host and port only: the rest may hold a token.
+    let shown = describe_endpoint(endpoint);
+    if !endpoint.starts_with("http://") {
+        return Err(Error::invalid_argument(format!(
+            "'{shown}' is not a valid browser endpoint. Expected a CDP WebSocket URL or an HTTP debugging endpoint such as http://127.0.0.1:9222."
+        )));
+    }
+    let authority = shown.strip_prefix("http://").unwrap_or(&shown);
     let (host, port) = match authority.rsplit_once(':') {
         Some((h, p)) => (
             h,
             p.parse::<u16>()
-                .map_err(|_| Error::invalid_argument(format!("bad port in '{endpoint}'")))?,
+                .map_err(|_| Error::invalid_argument(format!("bad port in '{shown}'")))?,
         ),
         None => (authority, 80),
     };
@@ -132,5 +133,35 @@ mod tests {
             "ws://h:1/x"
         );
         assert!(resolve_endpoint("ftp://h", Duration::ZERO).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn errors_keep_tokens_and_credentials_out() {
+        for endpoint in [
+            "ftp://user:pass@host/x?token=y",
+            "ftp://host?token=y",
+            "http://user:pass@host:x/json?token=y",
+            "http://host:x?token=y",
+        ] {
+            let err = resolve_endpoint(endpoint, Duration::ZERO)
+                .await
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains("host"), "{err}");
+            for secret in ["user", "pass", "token", "/x", "/json"] {
+                assert!(!err.contains(secret), "{endpoint} gave {err}");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn credentials_and_query_are_not_part_of_the_port() {
+        // The port is read past `user:pass@` and before `?`: this times out rather than
+        // failing on a bad port.
+        let err = resolve_endpoint("http://u:p@127.0.0.1:1?token=y", Duration::ZERO)
+            .await
+            .unwrap_err();
+        assert!(err.is_timeout(), "{err}");
+        assert!(!err.to_string().contains("token"), "{err}");
     }
 }

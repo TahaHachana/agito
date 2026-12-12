@@ -9,6 +9,7 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
+use super::log::describe_endpoint;
 use super::socket::{SocketPair, SocketReceiver, SocketSender};
 use crate::error::{Error, Result};
 
@@ -22,7 +23,13 @@ pub async fn connect(endpoint: &str) -> Result<SocketPair> {
         .max_frame_size(None);
     let (stream, _) = tokio_tungstenite::connect_async_with_config(endpoint, Some(config), true)
         .await
-        .map_err(|e| Error::other(format!("could not connect to {endpoint}: {e}")))?;
+        .map_err(|e| {
+            // tungstenite's errors do not quote the URL today; the replace keeps that true
+            // if one ever does.
+            let shown = describe_endpoint(endpoint);
+            let reason = e.to_string().replace(endpoint, &shown);
+            Error::other(format!("could not connect to {shown}: {reason}"))
+        })?;
     let (sink, stream) = stream.split();
     Ok(SocketPair::new(WsSender { sink }, WsReceiver { stream }))
 }
@@ -60,6 +67,31 @@ impl SocketReceiver for WsReceiver {
                 Some(Ok(Message::Binary(bytes))) => return Ok(Some(bytes.to_vec())),
                 Some(Ok(Message::Close(_))) => return Ok(None),
                 Some(Ok(_)) => continue,
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn connect_errors_keep_tokens_and_credentials_out() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        for endpoint in [
+            format!("ws://user:pass@127.0.0.1:{port}/devtools/browser/x?token=y"),
+            format!("ws://127.0.0.1:{port}?token=y"),
+        ] {
+            let Err(err) = connect(&endpoint).await else {
+                panic!("{endpoint} connected");
+            };
+            let err = err.to_string();
+            assert!(err.contains(&format!("ws://127.0.0.1:{port}")), "{err}");
+            for secret in ["user", "pass", "token", "devtools"] {
+                assert!(!err.contains(secret), "{endpoint} gave {err}");
             }
         }
     }
