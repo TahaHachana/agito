@@ -1,7 +1,7 @@
 //! WebSocket connections, used for Chromium on Windows, for attaching to a running browser,
 //! and for Firefox (BiDi).
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use async_trait::async_trait;
 use futures::stream::{SplitSink, SplitStream};
@@ -32,23 +32,42 @@ pub async fn connect(endpoint: &str) -> Result<SocketPair> {
         tokio_tungstenite::connect_async_tls_with_config(endpoint, Some(config), true, connector)
             .await
             .map_err(|e| {
-                Error::other(format!(
-                    "could not connect to {}: {e}",
-                    describe_endpoint(endpoint)
-                ))
+                // Keep the full endpoint out of lower-level diagnostics.
+                let shown = describe_endpoint(endpoint);
+                let reason = e.to_string().replace(endpoint, &shown);
+                Error::other(format!("could not connect to {shown}: {reason}"))
             })?;
     let (sink, stream) = stream.split();
     Ok(SocketPair::new(WsSender { sink }, WsReceiver { stream }))
 }
 
-// Pick a provider on this connection instead of installing a process-wide default;
-// callers may use another rustls provider in the same process.
+// Cache successfully loaded trust roots. A failed load can be retried after fixing
+// the trust configuration. Do not change the process-wide rustls crypto provider.
 fn tls_connector() -> Result<Connector> {
-    let mut roots = rustls::RootCertStore::empty();
-    roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
-    if roots.is_empty() {
-        return Err(Error::other("no usable system TLS certificate roots"));
+    static CONFIG: OnceLock<Arc<rustls::ClientConfig>> = OnceLock::new();
+    if let Some(config) = CONFIG.get() {
+        return Ok(Connector::Rustls(Arc::clone(config)));
     }
+
+    let native = rustls_native_certs::load_native_certs();
+    let mut roots = rustls::RootCertStore::empty();
+    let (_, rejected) = roots.add_parsable_certificates(native.certs);
+    if roots.is_empty() {
+        let details = native
+            .errors
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>();
+        let reason = if details.is_empty() {
+            format!("{rejected} invalid certificates")
+        } else {
+            details.join("; ")
+        };
+        return Err(Error::other(format!(
+            "no usable system TLS certificate roots ({reason})"
+        )));
+    }
+
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::ring::default_provider(),
     ))
@@ -56,7 +75,9 @@ fn tls_connector() -> Result<Connector> {
     .map_err(|e| Error::other(format!("could not configure TLS: {e}")))?
     .with_root_certificates(roots)
     .with_no_client_auth();
-    Ok(Connector::Rustls(Arc::new(config)))
+    Ok(Connector::Rustls(Arc::clone(
+        CONFIG.get_or_init(|| Arc::new(config)),
+    )))
 }
 
 struct WsSender {
@@ -92,6 +113,31 @@ impl SocketReceiver for WsReceiver {
                 Some(Ok(Message::Binary(bytes))) => return Ok(Some(bytes.to_vec())),
                 Some(Ok(Message::Close(_))) => return Ok(None),
                 Some(Ok(_)) => continue,
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn connect_errors_keep_tokens_and_credentials_out() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        for endpoint in [
+            format!("ws://user:pass@127.0.0.1:{port}/devtools/browser/x?token=y"),
+            format!("ws://127.0.0.1:{port}?token=y"),
+        ] {
+            let Err(err) = connect(&endpoint).await else {
+                panic!("{endpoint} connected");
+            };
+            let err = err.to_string();
+            assert!(err.contains(&format!("ws://127.0.0.1:{port}")), "{err}");
+            for secret in ["user", "pass", "token", "devtools"] {
+                assert!(!err.contains(secret), "{endpoint} gave {err}");
             }
         }
     }

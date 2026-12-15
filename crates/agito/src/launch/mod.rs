@@ -269,7 +269,7 @@ pub async fn connect(endpoint: &str, options: ConnectOptions) -> Result<Browser>
         .map_err(|_| {
             Error::other(format!(
                 "Did not finish connecting to {} within {:?}.",
-                describe_endpoint(&url),
+                describe_endpoint(endpoint),
                 options.timeout
             ))
         })??;
@@ -294,7 +294,7 @@ pub async fn connect(endpoint: &str, options: ConnectOptions) -> Result<Browser>
     .map_err(|_| {
         Error::other(format!(
             "Did not finish connecting to {} within {:?}.",
-            describe_endpoint(&url),
+            describe_endpoint(endpoint),
             options.timeout
         ))
     })?

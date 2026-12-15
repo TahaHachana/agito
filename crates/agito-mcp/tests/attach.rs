@@ -13,14 +13,22 @@ const MINE: &str = "data:text/html,<title>Mine</title><input id=q value=draft>";
 #[tokio::test(flavor = "multi_thread")]
 async fn connect_drives_what_is_open_and_leaves_it_running() {
     let chrome = RunningChrome::start("connect", MINE).await;
+    let (authority, path) = chrome.endpoint.split_once("/devtools/").unwrap();
+    let endpoint = format!("{}?token=fixture-private-marker", chrome.endpoint);
     let h = Harness::with(ServerOptions {
-        connect: Some(chrome.endpoint.clone()),
+        connect: Some(endpoint),
         ..ServerOptions::default()
     })
     .await;
     let status = h.ok("browser_status", json!({})).await;
     assert!(
         status.starts_with("No browser yet. The first tool call that needs one will attach to"),
+        "{status}"
+    );
+    assert!(
+        status.contains(authority)
+            && !status.contains(path)
+            && !status.contains("fixture-private-marker"),
         "{status}"
     );
     // The tab that was already open is the active one, with what the person typed in it.
@@ -39,7 +47,10 @@ async fn connect_drives_what_is_open_and_leaves_it_running() {
         "{status}"
     );
     assert!(
-        status.ends_with("1 context (active: default), 2 tabs open."),
+        status.contains(authority)
+            && !status.contains(path)
+            && !status.contains("fixture-private-marker")
+            && status.ends_with("1 context (active: default), 2 tabs open."),
         "{status}"
     );
     h.stop().await;

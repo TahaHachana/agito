@@ -48,8 +48,22 @@
   `input::is_known_key`.
 
 ### Changed
-- The `text=` strategy no longer generates selectors for `<select>`, `<textarea>` and
-  `<input>`, whose text is their options or initial value rather than what a person reads.
+- `text=` selectors match exactly as `get_by_text` does, as in Motus 1.2: `text=X` like
+  `get_by_text(X)`, case-insensitively, and `text="X"` like `get_by_text_exact(X)`, both
+  with whitespace collapsed. Value buttons (`<input type=submit value=Go>`) match by their
+  value; text in `<head>` (such as the `<title>`), `<noscript>` and `<template>` no longer
+  matches, and an empty `text=` matches nothing. Selectors that relied on case or exact
+  whitespace may match more or fewer elements than before.
+- The `text=` strategy no longer generates selectors for `<select>`, `<textarea>` and other
+  `<input>`s, whose text is their options or initial value rather than what a person reads.
+  It collapses whitespace in the text it generates, and quotes the text (`text="Save"`)
+  when it is also part of other elements' text, so `agito record`, `agito codegen`,
+  `agito check-selectors` and the MCP tools pick `text=` selectors more often.
+- Errors from `connect` (and `agito record`/`agito codegen --connect`, and the MCP server's
+  `--connect`) name the endpoint by scheme, host and port only, as in Motus 1.2, so the
+  `?token=...` a hosted browser hands out, `user:pass@` and the `/devtools/browser/<id>`
+  path stay out of CI logs. The protocol log's `open cdp-ws` line no longer keeps
+  credentials or a query either, and now starts with the scheme (`ws://127.0.0.1:9222`).
 
 ## 0.4.0 (2026-12-06)
 

@@ -183,8 +183,20 @@ impl SelectorStrategy for XPathStrategy {
     }
 }
 
-/// `text=` selectors: elements whose text contains the value, or equals it when quoted.
+/// `text=` selectors, matched exactly as `get_by_text` matches: `text=X` as
+/// `get_by_text(X, false)` (a case-insensitive substring) and `text="X"` as
+/// `get_by_text(X, true)` (the whole text), both with whitespace collapsed, on the innermost
+/// elements holding the text. An empty text matches nothing.
 pub struct TextStrategy;
+
+/// The text and exactness a `text=` expression asks for.
+fn parse_text_selector(selector: &str) -> (&str, bool) {
+    if selector.len() >= 2 && selector.starts_with('"') && selector.ends_with('"') {
+        (&selector[1..selector.len() - 1], true)
+    } else {
+        (selector, false)
+    }
+}
 
 #[async_trait]
 impl SelectorStrategy for TextStrategy {
@@ -200,53 +212,42 @@ impl SelectorStrategy for TextStrategy {
         frame: &Frame,
         pierce: bool,
     ) -> Result<Vec<ElementHandle>> {
-        let exact = selector.len() >= 2 && selector.starts_with('"') && selector.ends_with('"');
-        let text = if exact {
-            &selector[1..selector.len() - 1]
-        } else {
-            selector
-        };
-        let t = js_string(text);
-        let test = if exact {
-            format!("el.textContent && el.textContent.trim() === {t}")
-        } else {
-            format!("el.textContent && el.textContent.includes({t})")
-        };
-        // Every element whose text matches contains its matching descendants' text too, so keep
-        // only the innermost matches: the elements a reader would point at.
-        let innermost = "results.filter(function(el) { return !results.some(function(o) { return o !== el && el.contains(o); }); })";
-        let js = if pierce {
-            format!(
-                "(() => {{ function walk(root) {{ var results = []; var all = root.querySelectorAll('*'); \
-                 for (var i = 0; i < all.length; i++) {{ var el = all[i]; \
-                 if (el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && ({test})) results.push(el); \
-                 if (el.shadowRoot) results = results.concat(walk(el.shadowRoot)); }} return results; }} \
-                 var results = walk(document); return {innermost}; }})()"
-            )
-        } else {
-            format!(
-                "(() => {{ var results = []; var w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT); \
-                 var el; while (el = w.nextNode()) {{ if (el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && ({test})) results.push(el); }} \
-                 return {innermost}; }})()"
-            )
-        };
-        eval_to_handles(frame, &js).await
+        let (text, exact) = parse_text_selector(selector);
+        if text.trim().is_empty() {
+            return Ok(Vec::new());
+        }
+        let expression = format_text(text, exact);
+        GetByStrategy::text()
+            .resolve(&expression, frame, pierce)
+            .await
     }
     async fn generate(&self, element: &ElementHandle) -> Result<Option<String>> {
-        // A form control's text is not what a person sees: a select's is its options run
-        // together, a textarea's its initial value.
-        let control: bool = element
-            .evaluate(
-                "function() { return ['SELECT', 'TEXTAREA', 'INPUT'].includes(this.tagName); }",
-                &[],
-            )
-            .await?;
-        if control {
-            return Ok(None);
-        }
-        let text = element.text_content().await?.unwrap_or_default();
-        let trimmed = text.trim();
-        Ok((!trimmed.is_empty() && text.len() <= 100).then(|| format!("text={trimmed}")))
+        // The text a person sees: a value button's value, any other element's text with
+        // whitespace collapsed. Other form controls have none worth naming: a select's text is
+        // its options run together, a textarea's its initial value. Quote the text when it
+        // also occurs inside other elements, so the selector stays on this one.
+        let function = format!(
+            r#"function() {{
+                var getBy = {GET_BY};
+                var el = this, text;
+                if (el.nodeName === 'INPUT') {{
+                    var type = (el.getAttribute('type') || '').toLowerCase();
+                    if (type !== 'button' && type !== 'submit' && type !== 'reset') return null;
+                    text = el.value;
+                }} else if (el.nodeName === 'SELECT' || el.nodeName === 'TEXTAREA') {{
+                    return null;
+                }} else {{
+                    text = el.textContent;
+                }}
+                text = String(text || '').replace(/\s+/g, ' ').trim();
+                if (!text || text.length > 100) return null;
+                var loose = getBy('text', '', text, false, true);
+                if (loose.length === 1 && loose[0] === el) return 'text=' + text;
+                if (getBy('text', '', text, true, true).indexOf(el) !== -1) return 'text="' + text + '"';
+                return loose.indexOf(el) !== -1 ? 'text=' + text : null;
+            }}"#
+        );
+        element.evaluate(&function, &[]).await
     }
 }
 
@@ -624,6 +625,14 @@ mod tests {
         assert_eq!(text, "Your \"name\"");
         assert!(exact);
         assert!(parse_get_by("\"x\"", false).is_err());
+    }
+
+    #[test]
+    fn text_selectors() {
+        assert_eq!(parse_text_selector("Sign in"), ("Sign in", false));
+        assert_eq!(parse_text_selector("\"Sign in\""), ("Sign in", true));
+        assert_eq!(parse_text_selector("\""), ("\"", false));
+        assert_eq!(parse_text_selector("\"\""), ("", true));
     }
 
     #[test]
