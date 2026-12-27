@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "f5f9382d-bb34-4f0f-a996-aa0f3bf2aaf0",
-    "saved_at": "2026-12-12T06:14:20.757782782Z",
+    "instance_id": "403807cd-3ea6-4f6f-9e06-f65a042e12e7",
+    "saved_at": "2026-12-27T15:08:11.394773996Z",
     "writer_version": "0.13.1",
     "writer_commit": "31c784413e00e53dcedce69f3b1d89e34d6db22d"
   },
@@ -51,29 +51,6 @@
         "status": "Done",
         "title": "Coverage increment B: harness, config and `agito run --coverage`",
         "updated_at": "2026-12-06T11:30:00.935205169Z"
-      },
-      {
-        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
-        "card_number": 16,
-        "column_id": "9611b0c2-8976-4620-a918-6af556ffc0b9",
-        "completed_at": null,
-        "created_at": "2026-12-09T07:06:31.348106792Z",
-        "description": "Motus 1.2.0: \"Connect errors keep an access token out\". Connect errors name an endpoint by scheme, host and port only, because hosted browsers hand out `wss://host?token=...` URLs that otherwise end up in CI logs past secret masking.\n\nIn agito:\n- crates/agito/src/launch/mod.rs `connect`: both \"Did not finish connecting to {endpoint} within ...\" errors print the endpoint in full.\n- crates/agito/src/transport/ws.rs:25 (\"could not connect to {endpoint}: {e}\") and the errors in launch/endpoint.rs also print it.\n- `describe_endpoint` (transport/log.rs:277), used for the protocol log's header, keeps `user:pass@`. For a URL with no path it keeps `?token=...` too, since it only cuts at the first `/`.\n\nFix: one helper that parses the URL and returns `scheme://host:port`, used in every error and in the log header. Add tests for `wss://user:pass@host/x?token=y` and `wss://host?token=y`. Check whether tungstenite's own error text echoes the URL.",
-        "due_date": null,
-        "id": "2999603d-3802-4110-89e6-de732616e9ab",
-        "labels": [
-          "gap",
-          "motus-1.2"
-        ],
-        "points": null,
-        "position": 0,
-        "prefix": "task",
-        "priority": "Medium",
-        "sprint_id": null,
-        "sprint_logs": [],
-        "status": "InProgress",
-        "title": "Keep tokens and credentials out of connect errors and the protocol log",
-        "updated_at": "2026-12-12T06:14:20.757708787Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -320,6 +297,29 @@
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 16,
+        "column_id": "4b98d97a-1607-4aea-b64c-8657dcb4ffda",
+        "completed_at": "2026-12-27T15:08:11.375117119Z",
+        "created_at": "2026-12-09T07:06:31.348106792Z",
+        "description": "Motus 1.2.0: \"Connect errors keep an access token out\". Connect errors name an endpoint by scheme, host and port only, because hosted browsers hand out `wss://host?token=...` URLs that otherwise end up in CI logs past secret masking.\n\nIn agito:\n- crates/agito/src/launch/mod.rs `connect`: both \"Did not finish connecting to {endpoint} within ...\" errors print the endpoint in full.\n- crates/agito/src/transport/ws.rs:25 (\"could not connect to {endpoint}: {e}\") and the errors in launch/endpoint.rs also print it.\n- `describe_endpoint` (transport/log.rs:277), used for the protocol log's header, keeps `user:pass@`. For a URL with no path it keeps `?token=...` too, since it only cuts at the first `/`.\n\nFix: one helper that parses the URL and returns `scheme://host:port`, used in every error and in the log header. Add tests for `wss://user:pass@host/x?token=y` and `wss://host?token=y`. Check whether tungstenite's own error text echoes the URL.",
+        "due_date": null,
+        "id": "2999603d-3802-4110-89e6-de732616e9ab",
+        "labels": [
+          "gap",
+          "motus-1.2"
+        ],
+        "points": null,
+        "position": 7,
+        "prefix": "task",
+        "priority": "Medium",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Done",
+        "title": "Keep tokens and credentials out of connect errors and the protocol log",
+        "updated_at": "2026-12-27T15:08:11.375117030Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
         "card_number": 12,
         "column_id": "b04ac42b-52e0-47e7-a875-31e854ed1cbe",
         "completed_at": null,
@@ -361,6 +361,28 @@
         "status": "Todo",
         "title": "Role strategy: generate role= selectors",
         "updated_at": "2026-12-09T06:57:47.556975081Z"
+      },
+      {
+        "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
+        "card_number": 23,
+        "column_id": "4b98d97a-1607-4aea-b64c-8657dcb4ffda",
+        "completed_at": "2026-12-27T15:08:11.394695259Z",
+        "created_at": "2026-12-12T06:58:34.948679216Z",
+        "description": "Follow-up to card 16 (PR #38), which limited agito's connect errors and protocol log header to `scheme://host:port` via `describe_endpoint` (crates/agito/src/transport/log.rs, `pub(crate)`). The MCP server still shows the endpoint in full:\n\n- crates/agito-mcp/src/caps.rs:507: \"Attaching to {endpoint} failed: {e}\" (browser_attach).\n- crates/agito-mcp/src/tools.rs:1759-1769: \"No browser yet. The first tool call that needs one will attach to {endpoint}.\" and \"Attached to a running browser at {endpoint}; ...\".\n\nThese go to the AI client rather than CI logs, but they end up in agent transcripts, so a hosted browser's `?token=...`, `user:pass@` or `/devtools/browser/<id>` path can still leak.\n\nFix: make the helper public (e.g. re-export it as `agito::describe_endpoint`, or put it on `ConnectOptions`/a small endpoint module) and use it in those messages. Check the rest of agito-mcp and agito-cli for other places that print an endpoint (grep `endpoint` in format!/eprintln!). Add a test that an attach failure with `wss://user:pass@host/x?token=y` names only `wss://host`. Changelog entry under Changed.",
+        "due_date": null,
+        "id": "b830fd64-447f-44a5-b0b4-7199c79cb496",
+        "labels": [
+          "gap"
+        ],
+        "points": null,
+        "position": 8,
+        "prefix": "task",
+        "priority": "Low",
+        "sprint_id": null,
+        "sprint_logs": [],
+        "status": "Done",
+        "title": "MCP: keep tokens and credentials out of endpoint messages",
+        "updated_at": "2026-12-27T15:08:11.394695222Z"
       },
       {
         "board_id": "6d075fdd-5882-4a59-8d3d-aa7832033740",
@@ -585,7 +607,7 @@
     "labels": [],
     "prefixes": [
       {
-        "card_counter": 22,
+        "card_counter": 23,
         "name": "task",
         "sprint_counter": 0
       }
