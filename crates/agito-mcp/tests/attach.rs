@@ -78,9 +78,17 @@ async fn browser_attach_is_listed_only_with_leave_to_attach() {
         json!({ "url": "data:text/html,<title>Launched</title>" }),
     )
     .await;
+    let (authority, path) = chrome.endpoint.split_once("/devtools/").unwrap();
+    let endpoint = format!("{}?token=fixture-private-marker", chrome.endpoint);
     let attached = h
-        .ok("browser_attach", json!({ "endpoint": chrome.endpoint }))
+        .ok("browser_attach", json!({ "endpoint": endpoint }))
         .await;
+    assert!(
+        attached.contains(authority)
+            && !attached.contains(path)
+            && !attached.contains("fixture-private-marker"),
+        "{attached}"
+    );
     assert!(
         attached.ends_with("1 tab is open. Take a snapshot before addressing elements."),
         "{attached}"
@@ -94,4 +102,28 @@ async fn browser_attach_is_listed_only_with_leave_to_attach() {
     );
     h.stop().await;
     assert_eq!(chrome.titles().await, ["Mine"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_attach_keeps_tokens_and_credentials_out() {
+    let h = Harness::with(ServerOptions {
+        allow_attach: true,
+        ..ServerOptions::default()
+    })
+    .await;
+    // Nothing listens on port 1.
+    let failed = h
+        .err(
+            "browser_attach",
+            json!({ "endpoint": "wss://user:pass@127.0.0.1:1/devtools/x?token=y" }),
+        )
+        .await;
+    assert!(
+        failed.starts_with("Attaching to wss://127.0.0.1:1 failed:"),
+        "{failed}"
+    );
+    for secret in ["user", "pass", "token", "devtools"] {
+        assert!(!failed.contains(secret), "{failed}");
+    }
+    h.stop().await;
 }

@@ -46,6 +46,8 @@
   `DialogOutcome`) and `on_close`.
 - `BrowserContext::selectors()`, the selector strategies a context resolves with, and
   `input::is_known_key`.
+- `connect` (and every `--connect`) takes `wss://` endpoints, such as a hosted browser's. The
+  certificate is verified against the system's trusted roots.
 
 ### Changed
 - `text=` selectors match exactly as `get_by_text` does, as in Motus 1.2: `text=X` like
@@ -64,6 +66,7 @@
   `?token=...` a hosted browser hands out, `user:pass@` and the `/devtools/browser/<id>`
   path stay out of CI logs. The protocol log's `open cdp-ws` line no longer keeps
   credentials or a query either, and now starts with the scheme (`ws://127.0.0.1:9222`).
+  The MCP server's `browser_status` and `browser_attach` replies are cut the same way.
 
 ## 0.4.0 (2026-12-06)
 
