@@ -733,29 +733,6 @@ impl AgitoServer {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn groups_parse_from_a_list() {
-        assert_eq!(
-            Capability::parse_list("coordinates, Routing,,contexts"),
-            Ok(vec![
-                Capability::Coordinates,
-                Capability::Routing,
-                Capability::Contexts
-            ])
-        );
-        assert_eq!(
-            Capability::parse_list("recording"),
-            Ok(vec![Capability::Recording])
-        );
-        assert!(Capability::parse_list("teleport").is_err());
-        assert_eq!(Capability::parse_list(""), Ok(vec![]));
-    }
-}
-
 /// `trace_start`'s arguments.
 #[derive(Deserialize, JsonSchema)]
 pub struct TraceStartArgs {
@@ -920,5 +897,28 @@ impl AgitoServer {
             extension,
             self.options.allow_unrestricted_file_access,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn groups_parse_from_a_list() {
+        assert_eq!(
+            Capability::parse_list("coordinates, Routing,,contexts"),
+            Ok(vec![
+                Capability::Coordinates,
+                Capability::Routing,
+                Capability::Contexts
+            ])
+        );
+        assert_eq!(
+            Capability::parse_list("recording"),
+            Ok(vec![Capability::Recording])
+        );
+        assert!(Capability::parse_list("teleport").is_err());
+        assert_eq!(Capability::parse_list(""), Ok(vec![]));
     }
 }

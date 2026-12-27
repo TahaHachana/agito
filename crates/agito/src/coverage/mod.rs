@@ -181,7 +181,7 @@ pub struct Totals {
 impl Totals {
     /// The share covered, from 0 to 100, or `None` when there is nothing to cover.
     pub fn percent(&self) -> Option<f64> {
-        (self.total > 0).then(|| self.covered as f64 * 100.0 / self.total as f64)
+        (self.total > 0).then_some(self.covered as f64 * 100.0 / self.total as f64)
     }
 
     fn add(&mut self, other: Totals) {
