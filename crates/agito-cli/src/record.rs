@@ -35,7 +35,7 @@ pub struct RecordArgs {
     #[arg(long)]
     pub preserve_timing: bool,
 
-    /// Record in a browser that is already running, at this DevTools endpoint (ws://... or
+    /// Record in a browser that is already running, at this DevTools endpoint (ws://..., wss://..., or
     /// http://host:port), instead of launching one. agito opens a window in its default
     /// context, which keeps its logins, and closes that window afterwards. The viewport
     /// size does not apply there.

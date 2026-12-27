@@ -51,7 +51,7 @@ pub struct CodegenArgs {
     #[arg(long, default_value_t = 30_000)]
     pub timeout: u64,
 
-    /// Use a browser that is already running, at this DevTools endpoint (ws://... or
+    /// Use a browser that is already running, at this DevTools endpoint (ws://..., wss://..., or
     /// http://host:port), instead of launching one. Its logins come along. The pages given
     /// open in a new tab, which is closed afterwards.
     #[arg(long, conflicts_with = "headed")]

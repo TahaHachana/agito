@@ -51,7 +51,7 @@ pub async fn resolve_endpoint(endpoint: &str, timeout: Duration) -> Result<Strin
     let shown = describe_endpoint(endpoint);
     if !endpoint.starts_with("http://") {
         return Err(Error::invalid_argument(format!(
-            "'{shown}' is not a valid browser endpoint. Expected a CDP WebSocket URL or an HTTP debugging endpoint such as http://127.0.0.1:9222."
+            "'{shown}' is not a valid browser endpoint. Expected a ws:// or wss:// CDP WebSocket URL, or an HTTP debugging endpoint such as http://127.0.0.1:9222."
         )));
     }
     let authority = shown.strip_prefix("http://").unwrap_or(&shown);

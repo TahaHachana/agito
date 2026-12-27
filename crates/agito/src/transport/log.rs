@@ -278,7 +278,7 @@ impl ProtocolLog {
 /// browser's `?token=...`, or `user:pass@`. Errors end up in CI logs, where secret masking
 /// does not know these, so they never name more than this. Text that is not a URL is cut
 /// the same way rather than echoed.
-pub(crate) fn describe_endpoint(url: &str) -> String {
+pub fn describe_endpoint(url: &str) -> String {
     let (scheme, rest) = match url.split_once("://") {
         Some((scheme, rest)) => (Some(scheme), rest),
         None => (None, url),
@@ -287,6 +287,12 @@ pub(crate) fn describe_endpoint(url: &str) -> String {
     let host = authority
         .rsplit_once('@')
         .map_or(authority, |(_, host)| host);
+    if let Ok(parsed) = url::Url::parse(url)
+        && matches!(parsed.scheme(), "ws" | "wss")
+        && let (Some(host), Some(port)) = (parsed.host(), parsed.port_or_known_default())
+    {
+        return format!("{}://{host}:{port}", parsed.scheme());
+    }
     match scheme {
         Some(scheme) => format!("{scheme}://{host}"),
         None => host.to_owned(),
@@ -746,14 +752,14 @@ mod tests {
         );
         assert_eq!(
             describe_endpoint("wss://user:pass@host/x?token=y"),
-            "wss://host"
+            "wss://host:443"
         );
-        assert_eq!(describe_endpoint("wss://host?token=y"), "wss://host");
+        assert_eq!(describe_endpoint("wss://host?token=y"), "wss://host:443");
         assert_eq!(
             describe_endpoint("wss://host:443#token=y"),
             "wss://host:443"
         );
-        assert_eq!(describe_endpoint("ws://host\\secret"), "ws://host");
+        assert_eq!(describe_endpoint("ws://host\\secret"), "ws://host:80");
         assert_eq!(describe_endpoint("wss://[::1]:9222/x"), "wss://[::1]:9222");
         // Not URLs: still nothing past the host.
         assert_eq!(describe_endpoint("user:pw@host:9222/x"), "host:9222");

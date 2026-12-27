@@ -54,8 +54,25 @@ let page = browser.new_page(Default::default()).await?;
 browser.disconnect().await?; // leaves the browser running
 ```
 
-It takes the `http://host:port` address or a `ws://` endpoint. `new_page` and `new_context`
+It takes the `http://host:port` address or a direct `ws://` or `wss://` endpoint. `new_page` and `new_context`
 work in contexts agito creates, isolated from what the browser already had open.
+
+For a hosted Chromium browser, pass its authorized `wss://` CDP endpoint directly, rather than
+an HTTP discovery URL. TLS uses trusted system roots and verifies the certificate; no certificate
+bypass is needed. For example, [Cloudbrowser's connection guide](https://cloudbrowser.tv/docs/connections)
+describes obtaining a CDP WebSocket URL. Treat it like a password: supply `AGITO_CDP_ENDPOINT`
+from a secret store, never commit it or include it in shared logs. Use only a disposable browser
+you control. This small connection smoke test uses synthetic content, closes its own context and
+disconnects, without navigating to a real site:
+
+```rust,ignore
+{{#include ../../crates/agito/examples/hosted_chromium.rs}}
+```
+
+From the repository, run `cargo run -p agito --example hosted_chromium` with
+`AGITO_CDP_ENDPOINT` and `AGITO_FIXTURE_OUTPUT` (a local PNG path) set in the process environment.
+After disconnecting, revoke temporary access and stop or pause the remote browser yourself if it
+is no longer needed.
 
 To drive what is already open instead, such as a signed-in profile, adopt the browser's own
 default context:

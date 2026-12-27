@@ -135,7 +135,7 @@ agito record [--url URL] [-o PATH] [--test-name NAME]
 | `--force` | | Overwrite the output and its manifest if they exist |
 | `--test-name NAME` | `recorded_scenario` | The generated function's name |
 | `--preserve-timing` | | Wait between steps as long as you did |
-| `--connect ENDPOINT` | | Record in a running browser (`ws://...` or `http://host:port`), in its own profile and logins, instead of launching one |
+| `--connect ENDPOINT` | | Record in a running browser (`ws://...`, `wss://...` or `http://host:port`), in its own profile and logins, instead of launching one |
 | `--width N` | 1280 | The viewport width |
 | `--height N` | 720 | The viewport height |
 
@@ -160,7 +160,7 @@ agito codegen [URL...] [-o DIR] [--scope SELECTOR] [--selector-priority LIST]
 | `--scope SELECTOR` | | Only analyze inside the element this CSS selector matches |
 | `--detect-listeners` | | Also find elements made interactive by script, through their event listeners |
 | `--timeout MS` | 30000 | How long to wait for each page to load |
-| `--connect ENDPOINT` | | Use a running browser (`ws://...` or `http://host:port`). With no URL, its active tab is analyzed |
+| `--connect ENDPOINT` | | Use a running browser (`ws://...`, `wss://...` or `http://host:port`). With no URL, its active tab is analyzed |
 | `--headed` | | Show the browser, and wait for Enter before analyzing each page |
 
 Without a URL, `--connect` or `--headed` is needed.

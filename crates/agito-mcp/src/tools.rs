@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use agito::accessibility::{AuditOptions, Severity};
+use agito::transport::log::describe_endpoint;
 use agito::{ClickOptions, ElementState, Locator, MouseButton, ScreenshotOptions};
 use base64::Engine;
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -1754,8 +1755,9 @@ impl AgitoServer {
     )]
     async fn browser_status(&self) -> CallToolResult {
         let session = self.session.lock().await;
+        let endpoint = session.endpoint().map(describe_endpoint);
         if !session.is_browser_launched() {
-            return text(match session.endpoint() {
+            return text(match endpoint {
                 Some(endpoint) => format!(
                     "No browser yet. The first tool call that needs one will attach to {endpoint}."
                 ),
@@ -1764,7 +1766,7 @@ impl AgitoServer {
         }
         let contexts = session.context_names().len();
         let tabs = session.tabs().len();
-        let driving = match session.endpoint() {
+        let driving = match endpoint {
             Some(endpoint) => format!(
                 "Attached to a running browser at {endpoint}; it will keep running after this \
                  session."

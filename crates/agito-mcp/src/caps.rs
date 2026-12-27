@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
+use agito::transport::log::describe_endpoint;
 use agito::{ClickOptions, Viewport};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
@@ -497,14 +498,15 @@ impl AgitoServer {
         if args.endpoint.trim().is_empty() {
             return error("endpoint is required.");
         }
+        // Replies end up in transcripts: the rest of the endpoint may hold a token.
+        let shown = describe_endpoint(&args.endpoint);
         match self.session.lock().await.attach(&args.endpoint).await {
             Ok(tabs) => text(format!(
-                "Attached to the browser at {}; {tabs} tab{} open. Take a snapshot before \
+                "Attached to the browser at {shown}; {tabs} tab{} open. Take a snapshot before \
                  addressing elements.",
-                args.endpoint,
                 if tabs == 1 { " is" } else { "s are" }
             )),
-            Err(e) => error(format!("Attaching to {} failed: {e}", args.endpoint)),
+            Err(e) => error(format!("Attaching to {shown} failed: {e}")),
         }
     }
 }

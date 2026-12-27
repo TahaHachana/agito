@@ -259,7 +259,7 @@ async fn launch_chromium(
     }
 }
 
-/// Connects to a running browser at a `ws://` endpoint or an `http://host:port` debugging
+/// Connects to a running browser at a `ws://` or `wss://` endpoint or an `http://host:port` debugging
 /// address. The browser is not closed when the returned handle closes; use
 /// [`Browser::disconnect`] to leave it running.
 pub async fn connect(endpoint: &str, options: ConnectOptions) -> Result<Browser> {

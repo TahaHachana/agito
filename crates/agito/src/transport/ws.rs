@@ -1,13 +1,15 @@
 //! WebSocket connections, used for Chromium on Windows, for attaching to a running browser,
 //! and for Firefox (BiDi).
 
+use std::sync::{Arc, OnceLock};
+
 use async_trait::async_trait;
 use futures::stream::{SplitSink, SplitStream};
 use futures::{SinkExt, StreamExt};
 use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
-use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
+use tokio_tungstenite::{Connector, MaybeTlsStream, WebSocketStream};
 
 use super::log::describe_endpoint;
 use super::socket::{SocketPair, SocketReceiver, SocketSender};
@@ -21,17 +23,61 @@ pub async fn connect(endpoint: &str) -> Result<SocketPair> {
     let config = WebSocketConfig::default()
         .max_message_size(None)
         .max_frame_size(None);
-    let (stream, _) = tokio_tungstenite::connect_async_with_config(endpoint, Some(config), true)
-        .await
-        .map_err(|e| {
-            // tungstenite's errors do not quote the URL today; the replace keeps that true
-            // if one ever does.
-            let shown = describe_endpoint(endpoint);
-            let reason = e.to_string().replace(endpoint, &shown);
-            Error::other(format!("could not connect to {shown}: {reason}"))
-        })?;
+    let connector = if endpoint.starts_with("wss://") {
+        Some(tls_connector()?)
+    } else {
+        None
+    };
+    let (stream, _) =
+        tokio_tungstenite::connect_async_tls_with_config(endpoint, Some(config), true, connector)
+            .await
+            .map_err(|e| {
+                // Keep the full endpoint out of lower-level diagnostics.
+                let shown = describe_endpoint(endpoint);
+                let reason = e.to_string().replace(endpoint, &shown);
+                Error::other(format!("could not connect to {shown}: {reason}"))
+            })?;
     let (sink, stream) = stream.split();
     Ok(SocketPair::new(WsSender { sink }, WsReceiver { stream }))
+}
+
+// Cache successfully loaded trust roots. A failed load can be retried after fixing
+// the trust configuration. Do not change the process-wide rustls crypto provider.
+fn tls_connector() -> Result<Connector> {
+    static CONFIG: OnceLock<Arc<rustls::ClientConfig>> = OnceLock::new();
+    if let Some(config) = CONFIG.get() {
+        return Ok(Connector::Rustls(Arc::clone(config)));
+    }
+
+    let native = rustls_native_certs::load_native_certs();
+    let mut roots = rustls::RootCertStore::empty();
+    let (_, rejected) = roots.add_parsable_certificates(native.certs);
+    if roots.is_empty() {
+        let details = native
+            .errors
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>();
+        let reason = if details.is_empty() {
+            format!("{rejected} invalid certificates")
+        } else {
+            details.join("; ")
+        };
+        return Err(Error::other(format!(
+            "no usable system TLS certificate roots ({reason})"
+        )));
+    }
+
+    let config = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|e| Error::other(format!("could not configure TLS: {e}")))?
+    .with_root_certificates(roots)
+    .with_no_client_auth();
+    Ok(Connector::Rustls(Arc::clone(
+        CONFIG.get_or_init(|| Arc::new(config)),
+    )))
 }
 
 struct WsSender {
